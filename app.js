@@ -128,6 +128,7 @@ var COLLEGE = (function(){
       unitTitle: x.t,
       page: x.g,
       alias: x.a || '',   /* 发音别名：多词短语有道取不到音频时用（如 base jump → base jumping） */
+      zb: x.zb || '',     /* 书中原义：教材给的是课文语境义时，通用义在前、书中义在后 */
       isCollege: true
     };
   });
@@ -1276,7 +1277,8 @@ function reveal(known){
 /* 只负责把答案区渲染出来（不写状态），reveal 和「回看已答题目」共用 */
 function renderReveal(w, known){
   var mean=(w.m||[]).map(function(x){ return (x.p?'<span class="pos">'+esc(x.p)+'.</span>':'')+esc(x.t); }).join('；');
-  document.getElementById('answerMean').innerHTML='<span class="pos" style="font-family:Times New Roman,serif">'+esc(w.w)+' '+esc(w.ipa||'')+'</span><br>'+(mean||'—');
+  document.getElementById('answerMean').innerHTML='<span class="pos" style="font-family:Times New Roman,serif">'+esc(w.w)+' '+esc(w.ipa||'')+'</span><br>'+(mean||'—')
+    +(w.zb?'<br><span class="zh-book">书中义：'+esc(w.zb)+'</span>':'');
   var pb=document.getElementById('answerPhrases');
   if(w.ph && w.ph.length){
     pb.innerHTML='<div class="phrase-title">常用短语</div>'+w.ph.slice(0,5).map(function(p){
@@ -1620,7 +1622,8 @@ function reviewWrong(){
 /* ---------- 总览（20 词，注释可点开） ---------- */
 function noteHTML(w){
   var mean=(w.m||[]).map(function(x){ return (x.p?'<span class="pos">'+esc(x.p)+'.</span>':'')+esc(x.t); }).join('；');
-  var h='<div class="ov-note-mean">'+esc(w.w)+' '+(w.ipa||'')+'<br>'+(mean||'—')+'</div>';
+  var h='<div class="ov-note-mean">'+esc(w.w)+' '+(w.ipa||'')+'<br>'+(mean||'—')
+    +(w.zb?'<br><span class="zh-book">书中义：'+esc(w.zb)+'</span>':'')+'</div>';
   if(w.ph&&w.ph.length){
     h+='<div class="ov-note-ph">'+w.ph.slice(0,4).map(function(p){ return '<div><b>'+esc(p.p)+'</b> '+esc(p.t)+'</div>'; }).join('')+'</div>';
   }
