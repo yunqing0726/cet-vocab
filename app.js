@@ -1287,7 +1287,7 @@ function renderReveal(w, known){
   }else pb.style.display='none';
   var ex=document.getElementById('answerEx'); var parts=[];
   if(w.sen && w.sen.length){ w.sen.slice(0,2).forEach(function(s){ parts.push('• '+s.e+'\n  '+s.c); }); }
-  else if(w.df && w.df.length){ parts.push('用法：'+w.df.join('；')); }
+  else if(w.df && w.df.length){ parts.push((w.isCollege?'英文释义：':'用法：')+w.df.join('；')); }
   else if(w.ex){ parts.push('例：'+w.ex); }
   ex.textContent=parts.length?parts.join('\n'):'提示：'+w.w+' 的常见搭配请结合释义记忆';
   ex.style.display='block';
