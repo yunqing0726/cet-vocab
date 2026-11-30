@@ -218,7 +218,7 @@ window.BOOK_DATA={"words":[{"w":"DNA","i":"/ˈdiːɛˈneɪ/","p":"","e":"(bioche
 {"w":"socialise","i":"/ˈsoʊʃəlaɪz/","p":"v.","e":"meet and spend time with other people","z":"交往；参加社交活动","m":"*","b":"comprehensive","u":2,"t":"Technology","g":54,"a":"","zb":""},
 {"w":"vertigo","i":"/ˈvɜːrtɪɡoʊ/","p":"n.","e":"the feeling of dizziness","z":"眩晕","m":"","b":"comprehensive","u":2,"t":"Technology","g":54,"a":"","zb":""},
 {"w":"virtual reality","i":"/ˈvɜːrtʃuəl riːˈælətiː/","p":"","e":"a computer-generated simulation of a three-dimensional image or environment","z":"虚拟现实","m":"","b":"comprehensive","u":2,"t":"Technology","g":54,"a":"","zb":""},
-{"w":"VHS","i":"/ˌviː eɪtʃ ˈes/","p":"","e":"VHS is a recording and playing standard for video cassette recorders.","z":"家用录像系统（Video Home System），一种采用盒式磁带的模拟视频录制与播放制式","m":"","b":"comprehensive","u":2,"t":"Technology","g":56,"a":"","zb":""},
+{"w":"VHS","i":"/ˌviː eɪtʃ ˈes/","p":"","e":"VHS is a recording and playing standard for video cassette recorders.","z":"家用录像系统（一种采用盒式磁带的模拟视频录制与播放制式）","m":"","b":"comprehensive","u":2,"t":"Technology","g":56,"a":"","zb":""},
 {"w":"channel","i":"/ˈtʃænəl/","p":"","e":"a path over which electrical signals can pass","z":"通过某种渠道输送；传送","m":"","b":"comprehensive","u":2,"t":"Technology","g":56,"a":"","zb":""},
 {"w":"depict","i":"/dɪˈpɪkt/","p":"v.","e":"represent or show in or as if in a picture","z":"描绘；刻画","m":"","b":"comprehensive","u":2,"t":"Technology","g":56,"a":"","zb":""},
 {"w":"excrement","i":"/ˈɛkskrəmənt/","p":"n.","e":"waste matter (as urine or sweat but especially feces) discharged from the body","z":"粪便；排泄物","m":"","b":"comprehensive","u":2,"t":"Technology","g":56,"a":"","zb":""},
