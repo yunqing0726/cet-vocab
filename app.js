@@ -92,7 +92,7 @@ function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){retur
 
 /* ---------- 词池 ---------- */
 function eligible(w){
-  if(S.tooEasy[w.w]) return false;
+  if(S.tooEasy[w.w]) return false;   /* 太简单按「单词」算，不分单元 */
   if(S.placementDone && S.skipThreshold>0 && w.f>0 && w.f<=S.skipThreshold) return false;
   return true;
 }
@@ -129,12 +129,26 @@ var COLLEGE = (function(){
       page: x.g,
       alias: x.a || '',   /* 发音别名：多词短语有道取不到音频时用（如 base jump → base jumping） */
       zb: x.zb || '',     /* 书中原义：教材给的是课文语境义时，通用义在前、书中义在后 */
+      k: x.k || '',       /* 同名单词跨单元时的唯一键（空 = 用单词本身） */
       isCollege: true
     };
   });
 })();
 var COLLEGE_MAP = {};
-COLLEGE.forEach(function(x){ COLLEGE_MAP[x.w.toLowerCase()] = x; });
+COLLEGE.forEach(function(x){ if(!COLLEGE_MAP[x.w.toLowerCase()]) COLLEGE_MAP[x.w.toLowerCase()] = x; });
+/* 词条唯一键：教材里同一个单词可能在多个单元各有一条（意思不同），
+   book_data 给重复词条带了 k 字段（如 charity@comprehensive:3）。
+   CET 词条没有 k，键就是单词本身，行为不变。 */
+function wordKey(w){ return (w && (w.k || w.w)) || ''; }
+/* 反向查：键 → 词条（错题本渲染、撤销都要用） */
+var _keyMap=null;
+function keyMap(){
+  if(_keyMap) return _keyMap;
+  _keyMap={};
+  COLLEGE.forEach(function(x){ _keyMap[wordKey(x)]=x; });
+  ALL.forEach(function(x){ if(!_keyMap[x.w]) _keyMap[x.w]=x; });
+  return _keyMap;
+}
 var BOOK_NAME = {comprehensive:'综合教程', viewing:'视听说教程'};
 var collegeBook = 'comprehensive';
 
@@ -170,7 +184,7 @@ function collegeUnits(book){
 /* 单元进度：done = 已认识过的词数 */
 function unitProgress(words){
   var done = 0;
-  words.forEach(function(x){ if(S.mastered[x.w]) done++; });
+  words.forEach(function(x){ if(S.mastered[wordKey(x)]) done++; });
   return {done: done, total: words.length};
 }
 function setBook(b){ collegeBook=b; renderCollege(); }
@@ -205,7 +219,7 @@ function renderCollege(){
 function collegePoolLeft(book, unit){
   var words = COLLEGE.filter(function(x){ return x.book===book && x.unit===unit; })
     .slice().sort(function(a,b){ return (a.page||0)-(b.page||0); });
-  return words.filter(function(x){ return !S.mastered[x.w] && !S.tooEasy[x.w]; });
+  return words.filter(function(x){ return !S.mastered[wordKey(x)] && !S.tooEasy[x.w]; });
 }
 function collegeCursorLeft(book, unit){ return collegePoolLeft(book, unit).length; }
 
@@ -416,7 +430,7 @@ function renderHome(){
   var colStat=document.getElementById('collegeStat');
   if(colStat){
     var colDone=0;
-    COLLEGE.forEach(function(x){ if(S.mastered[x.w]) colDone++; });
+    COLLEGE.forEach(function(x){ if(S.mastered[wordKey(x)]) colDone++; });
     colStat.textContent = COLLEGE.length ? ('已背 '+colDone+'/'+COLLEGE.length) : '教材单元';
   }
   renderTransMenuStat();
@@ -573,13 +587,13 @@ function cetWrongPool(){
   return ALL.filter(function(w){
     if(S.level==='4' && w.l!==4) return false;
     if(S.level==='6' && w.l!==6) return false;
-    return !S.tooEasy[w.w];
+    return !S.tooEasy[wordKey(w)];
   });
 }
 function wrongDue(){
   var now=ts();
   return cetWrongPool().filter(function(w){
-    var x=S.wrong[w.w]; if(!x) return false;
+    var x=S.wrong[wordKey(w)]; if(!x) return false;
     var d=(now-(x.last||x.first))/86400000;
     var interval=wrongInterval(x);
     return d>=interval;
@@ -587,8 +601,8 @@ function wrongDue(){
 }
 function wrongSorted(){
   var now=ts();
-  return cetWrongPool().filter(function(w){ return !!S.wrong[w.w]; }).sort(function(a,b){
-    var x=S.wrong[a.w],y=S.wrong[b.w];
+  return cetWrongPool().filter(function(w){ return !!S.wrong[wordKey(w)]; }).sort(function(a,b){
+    var x=S.wrong[wordKey(a)],y=S.wrong[wordKey(b)];
     var da=(now-(x.last||x.first))/86400000, db=(now-(y.last||y.first))/86400000;
     var ia=wrongInterval(x), ib=wrongInterval(y);
     return (db-ib)-(da-ia) || (y.n-x.n);
@@ -597,8 +611,8 @@ function wrongSorted(){
 /* 大学英语的错题列表（按 FSRS 到期优先） */
 function collegeWrongSorted(){
   var now=ts();
-  return COLLEGE.filter(function(w){ return !!S.wrong[w.w]; }).sort(function(a,b){
-    var x=S.wrong[a.w],y=S.wrong[b.w];
+  return COLLEGE.filter(function(w){ return !!S.wrong[wordKey(w)]; }).sort(function(a,b){
+    var x=S.wrong[wordKey(a)],y=S.wrong[wordKey(b)];
     var da=(now-(x.last||x.first))/86400000, db=(now-(y.last||y.first))/86400000;
     var ia=wrongInterval(x), ib=wrongInterval(y);
     return (db-ib)-(da-ia) || (y.n-x.n);
@@ -666,8 +680,8 @@ function replayTheta(){
   (ss.queue||[]).forEach(function(w){ if(!seenW[w.w]){ seenW[w.w]=1; if(ordered.indexOf(w)<0) ordered.push(w); } });
   ordered.forEach(function(w,i){
     ['main','retest','final'].forEach(function(m){
-      var a=ss.ans && ss.ans[ansKey(m,w.w)];
-      if(a && a.thetaCounted) answered.push({i:i, w:wm[w.w]||w, known:a.known});
+      var a=ss.ans && ss.ans[wAnsKey(m,w)];
+      if(a && a.thetaCounted) answered.push({i:i, w:wm[wordKey(w)]||w, known:a.known});
     });
   });
   answered.sort(function(a,b){ return a.i-b.i; });
@@ -685,7 +699,7 @@ function wordMap(){
   if(_wordMap) return _wordMap;
   _wordMap={};
   ALL.forEach(function(w){ _wordMap[w.w]=w; });
-  Object.keys(COLLEGE_MAP).forEach(function(k){ _wordMap[k]=COLLEGE_MAP[k]; });
+  COLLEGE.forEach(function(w){ _wordMap[wordKey(w)]=w; });
   return _wordMap;
 }
 /* 重点程度：在当前可背词池里，词频越靠前越重点（0~1）。
@@ -1134,11 +1148,11 @@ function checkSpell(){
 }
 function snapshot(w){
   var ss=S.session;
-  var rec=ss.rec[w.w]||(ss.rec[w.w]={main:false,retest:false});
+  var rec=ss.rec[wordKey(w)]||(ss.rec[wordKey(w)]={main:false,retest:false});
   return {
-    word:w.w,
-    prevWrong:JSON.parse(JSON.stringify(S.wrong[w.w]||null)),
-    prevMastered:JSON.parse(JSON.stringify(S.mastered[w.w]||null)),
+    word:w.w, key:wordKey(w),
+    prevWrong:JSON.parse(JSON.stringify(S.wrong[wordKey(w)]||null)),
+    prevMastered:JSON.parse(JSON.stringify(S.mastered[wordKey(w)]||null)),
     prevDaily:JSON.parse(JSON.stringify(S.daily[today()]||null)),
     prevUnknown:JSON.stringify(ss.unknown),
     prevQueue:JSON.stringify(ss.queue),
@@ -1153,7 +1167,7 @@ function snapshot(w){
 function undo(){
   var ss=S.session;
   if(!ss || !ss.hist || !ss.hist.length){ toast('没有可撤销的题目'); return; }
-  var L=ss.hist.pop(), w=L.word;
+  var L=ss.hist.pop(), w=L.key||L.word;
   if(L.prevWrong) S.wrong[w]=L.prevWrong; else delete S.wrong[w];
   if(L.prevMastered) S.mastered[w]=L.prevMastered; else delete S.mastered[w];
   if(L.prevDaily) S.daily[today()]=L.prevDaily; else delete S.daily[today()];
@@ -1168,23 +1182,25 @@ function undo(){
   if(L.prevAdaptiveLogLen!==undefined) (S.adaptiveLog||[]).length=L.prevAdaptiveLogLen;
   if(L.prevTheta!==undefined){ S.theta=L.prevTheta; S.thetaN=L.prevThetaN; }
   else replayTheta();
-  save(); showQuiz(); toast('已撤销「'+w+'」，可以重新作答');
+  save(); showQuiz(); toast('已撤销「'+L.word+'」，可以重新作答');
 }
 function answer(known){ reveal(known); }
 /* 题号条的键：mode + 词，区分「第一遍」和「重测轮」 */
 function ansKey(mode,w){ return mode+':'+w; }
+function wAnsKey(mode,w){ return ansKey(mode, wordKey(w)); }
 /* 把某一题上一次作答的影响彻底撤回（改答/回看用），不碰其他题 */
 function revertWordAnswer(w, mode){
   var ss=S.session;
-  var k=ansKey(mode,w.w), a=ss.ans&&ss.ans[k];
+  var k=wAnsKey(mode,w), a=ss.ans&&ss.ans[k];
   if(!a) return false;
-  if(a.prevWrong) S.wrong[w.w]=a.prevWrong; else delete S.wrong[w.w];
-  if(a.prevMastered) S.mastered[w.w]=a.prevMastered; else delete S.mastered[w.w];
-  if(a.prevLearned) S.learned[w.w]=a.prevLearned; else delete S.learned[w.w];
-  ss.rec[w.w]={main:a.prevRecMain, retest:a.prevRecRetest};
-  if(a.wasUnknown){ if(!ss.unknown.some(function(y){return y.w===w.w;})) ss.unknown.push(w); }
-  else ss.unknown=ss.unknown.filter(function(y){ return y.w!==w.w; });
-  if(a.logTs) S.wrongLog=S.wrongLog.filter(function(it){ return !(it.w===w.w && it.ts===a.logTs); });
+  var wk=wordKey(w);
+  if(a.prevWrong) S.wrong[wk]=a.prevWrong; else delete S.wrong[wk];
+  if(a.prevMastered) S.mastered[wk]=a.prevMastered; else delete S.mastered[wk];
+  if(a.prevLearned) S.learned[wk]=a.prevLearned; else delete S.learned[wk];
+  ss.rec[wk]={main:a.prevRecMain, retest:a.prevRecRetest};
+  if(a.wasUnknown){ if(!ss.unknown.some(function(y){return wordKey(y)===wk;})) ss.unknown.push(w); }
+  else ss.unknown=ss.unknown.filter(function(y){ return wordKey(y)!==wk; });
+  if(a.logTs) S.wrongLog=S.wrongLog.filter(function(it){ return !((it.k||it.w)===wk && it.ts===a.logTs); });
   if(a.countedCorrect && ss.correct>0) ss.correct--;
   var day=S.daily[today()];
   if(day){
@@ -1204,20 +1220,21 @@ function reveal(known){
   if(ss.hist.length>30) ss.hist.shift();
   ss.ans=ss.ans||{};
   var isRetest=ss.mode!=='main';
-  var rec=ss.rec[w.w];
+  var rec=ss.rec[wordKey(w)];
   var key=isRetest?'retest':'main';
-  var k=ansKey(ss.mode,w.w);
+  var k=wAnsKey(ss.mode,w);
   // 改答：先把上一次选择的影响撤干净，再按新答案重算
   if(ss.ans[k]) revertWordAnswer(w, ss.mode);
-  if(!ss.rec[w.w]) ss.rec[w.w]={main:false,retest:false};
-  rec=ss.rec[w.w];
+  if(!ss.rec[wordKey(w)]) ss.rec[wordKey(w)]={main:false,retest:false};
+  rec=ss.rec[wordKey(w)];
   // 记录「答这一题之前」的状态
-  var prevWrongSnap=JSON.parse(JSON.stringify(S.wrong[w.w]||null));
-  var prevMasteredSnap=JSON.parse(JSON.stringify(S.mastered[w.w]||null));
-  var prevLearnedSnap=S.learned[w.w]?JSON.parse(JSON.stringify(S.learned[w.w])):null;
-  var wasUnknown=ss.unknown.some(function(y){ return y.w===w.w; });
+  var wk=wordKey(w);
+  var prevWrongSnap=JSON.parse(JSON.stringify(S.wrong[wk]||null));
+  var prevMasteredSnap=JSON.parse(JSON.stringify(S.mastered[wk]||null));
+  var prevLearnedSnap=S.learned[wk]?JSON.parse(JSON.stringify(S.learned[wk])):null;
+  var wasUnknown=ss.unknown.some(function(y){ return wordKey(y)===wk; });
   var prevRecMain=rec.main, prevRecRetest=rec.retest;
-  var wasNew=!S.mastered[w.w];
+  var wasNew=!S.mastered[wk];
   var countedCorrect=!!(known && ss.mode==='main');
   var thetaBefore=S.theta, thetaNBefore=S.thetaN, adapIdx=(S.adaptiveLog||[]).length;
   var allowed=ss.type==='normal' ? !rec[key] : (!rec.main && !rec.retest);
@@ -1226,32 +1243,33 @@ function reveal(known){
   var logTsAdded=0;
   if(!known){
     rec[key]=true;
-    var x=S.wrong[w.w]||{n:0,rep:0,first:ts(),S:0.5,D:5};
+    var x=S.wrong[wk]||{n:0,rep:0,first:ts(),S:0.5,D:5};
     if(allowed){
       x.n++; x.level=w.l; x.college=!!w.isCollege;
+      x.book=w.book; x.unit=w.unit; x.zh=(w.m[0]&&w.m[0].t)||'';
       fsrsUpdate(x, false, (ts()-(x.last||x.first))/86400000);
       x.lastWrong=ts();            // 「错题本-时间筛选」按这个算，与复习时间(last)分开
-      S.wrong[w.w]=x;
+      S.wrong[wk]=x;
       logTsAdded=x.lastWrong;
-      S.wrongLog.push({w:w.w, ts:logTsAdded, date:today(), type:ss.type}); updateStreak();
-    } else S.wrong[w.w]=x;
+      S.wrongLog.push({w:w.w, k:wk, ts:logTsAdded, date:today(), type:ss.type}); updateStreak();
+    } else S.wrong[wk]=x;
     // 加入本轮不认识列表
-    if(!ss.unknown.some(function(y){ return y.w===w.w; })) ss.unknown.push(w);
+    if(!ss.unknown.some(function(y){ return wordKey(y)===wk; })) ss.unknown.push(w);
   }else{
-    if(S.wrong[w.w]){ var wx=S.wrong[w.w]; wx.rep=(wx.rep||0)+1;
+    if(S.wrong[wk]){ var wx=S.wrong[wk]; wx.rep=(wx.rep||0)+1;
       fsrsUpdate(wx, true, (ts()-(wx.last||wx.first))/86400000); }
-    var m=S.mastered[w.w]||{n:0}; m.n++; S.mastered[w.w]=m;
+    var m=S.mastered[wk]||{n:0}; m.n++; S.mastered[wk]=m;
     // 从本轮不认识列表移除
-    ss.unknown=ss.unknown.filter(function(y){ return y.w!==w.w; });
+    ss.unknown=ss.unknown.filter(function(y){ return wordKey(y)!==wk; });
   }
   var d=today(), day=S.daily[d]||{new:0,correct:0,total:0};
   day.total++; if(known) day.correct++;
   if(wasNew) day.new++;
   S.daily[d]=day; updateStreak();
   // 永久学习账本：每个做过的词都记（跨版本不丢，选题靠它避开做过的词）
-  var lb=S.learned[w.w]||{n:0, ok:0, first:ts(), last:0};
+  var lb=S.learned[wk]||{n:0, ok:0, first:ts(), last:0};
   lb.n++; if(known) lb.ok++; lb.last=ts();
-  S.learned[w.w]=lb;
+  S.learned[wk]=lb;
   // 自适应能力值（只有主轮计；重测轮是对同批词的强化，不重复算能力）
   var thetaCounted = !!(ss.mode==='main' && !w.isCollege && (ss.type==='normal'||ss.type==='wrong'));
   // 记住这一题，供题号条回看/改答
@@ -1270,7 +1288,7 @@ function reveal(known){
      S.autoSpeak 关掉后不出声（设置页可关，图书馆场景用）。 */
   if(S.autoSpeak!==false){
     setTimeout(function(){
-      if(S.current && S.current.w===w.w) speak(true);
+      if(S.current && wordKey(S.current)===wk) speak(true);
     },150);
   }
 }
@@ -1329,7 +1347,7 @@ function renderAnsStrip(){
   if(!ss || !ss.queue || !ss.queue.length || ss.mode==='overview'){ box.style.display='none'; box.innerHTML=''; return; }
   box.style.display='flex';
   box.innerHTML=ss.queue.map(function(w,i){
-    var a=ss.ans && ss.ans[ansKey(ss.mode,w.w)];
+    var a=ss.ans && ss.ans[wAnsKey(ss.mode,w)];
     var cls='ans-dot';
     if(i===ss.idx) cls+=' cur';
     if(a) cls+=a.known?' ok':' bad';
@@ -1343,7 +1361,7 @@ function jumpTo(i){
   i=parseInt(i,10);
   if(isNaN(i) || i<0 || i>=ss.queue.length) return;
   ss.idx=i; save(); showQuiz();
-  var w=ss.queue[i], a=ss.ans && ss.ans[ansKey(ss.mode,w.w)];
+  var w=ss.queue[i], a=ss.ans && ss.ans[wAnsKey(ss.mode,w)];
   if(a){
     renderReveal(w, a.known);
     document.getElementById('revealActions').style.display='none';
@@ -1355,11 +1373,11 @@ function nextWord(){
   var ss=S.session; ss.idx++; save(); showQuiz();
 }
 function markTooEasy(){
-  var w=S.current;
+  var w=S.current, wk=wordKey(w);
   if(!confirm('确定将「'+w.w+'」标记为太简单？以后不再出现。')) return;
   var t=ts(); S.tooEasy[w.w]=t; S.tooEasyLog.push({w:w.w,ts:t});
-  delete S.wrong[w.w]; save(); toast('已标记，以后不再出现（可在「太简单」列表撤销）');
-  // 从本测验队列移除
+  delete S.wrong[wk]; save(); toast('已标记，以后不再出现（可在「太简单」列表撤销）');
+  // 从本测验队列移除（太简单按单词算，同名的各单元条目一起移出）
   var ss=S.session;
   ss.queue=ss.queue.filter(function(y){ return y.w!==w.w; });
   ss.unknown=ss.unknown.filter(function(y){ return y.w!==w.w; });
@@ -1473,7 +1491,7 @@ function wrongPoolByBook(){
 function wrongFiltered(){
   var now=ts();
   return wrongPoolByBook().filter(function(w){
-    var x=S.wrong[w.w]; if(!x) return false;
+    var x=S.wrong[wordKey(w)]; if(!x) return false;
     // 两本互不串：老数据没有 college 标记时按词是否在教材词库里判定
     var isCol = (x.college!==undefined) ? !!x.college : !!COLLEGE_MAP[w.w.toLowerCase()];
     if(wrongBook==='college' ? !isCol : isCol) return false;
@@ -1491,7 +1509,7 @@ function wrongStamp(x){ return x.lastWrong || x.first || 0; }
 function wrongUrgency(list){
   var now=ts();
   return list.slice().sort(function(a,b){
-    var x=S.wrong[a.w], y=S.wrong[b.w];
+    var x=S.wrong[wordKey(a)], y=S.wrong[wordKey(b)];
     if(!x||!y) return 0;
     var da=(now-wrongStamp(x))/86400000, db=(now-wrongStamp(y))/86400000;
     var ia=wrongInterval(x), ib=wrongInterval(y);
@@ -1513,15 +1531,17 @@ function yesterdayKey(){
 }
 function yesterdayWrongWords(){
   var y=yesterdayKey(), seen={}, out=[];
+  var km=keyMap();
   (S.wrongLog||[]).forEach(function(it){
     if(it.date!==y) return;
-    var w=COLLEGE_MAP[String(it.w).toLowerCase()] ||
-          ALL.filter(function(x){ return x.w===it.w; })[0];
+    var k=it.k||it.w;
+    var w=km[k] || ALL.filter(function(x){ return x.w===it.w; })[0];
     if(!w) return;
-    var isCol = !!COLLEGE_MAP[String(it.w).toLowerCase()];
+    var isCol = !!(w && w.isCollege) || !!COLLEGE_MAP[String(it.w).toLowerCase()];
     if(wrongBook==='college' ? !isCol : isCol) return;
-    if(seen[w.w]) return;
-    seen[w.w]=1; out.push(w);
+    var kk=wordKey(w);
+    if(seen[kk]) return;
+    seen[kk]=1; out.push(w);
   });
   return out;
 }
@@ -1573,7 +1593,7 @@ function renderWrong(){
   if(wrongBrowse){ renderWrongByDate(); return; }
   var now=ts();
   box.innerHTML=wrongUrgency(list).map(function(w){
-    var x=S.wrong[w.w];
+    var x=S.wrong[wordKey(w)];
     // 「间隔」从上次复习算（记忆新鲜度），「待复习」判断也用复习时间；
     // 而顶部的「时间」筛选按答错时间（wrongStamp），两者各管各的
     var days=(now-(x.last||x.first))/86400000;
@@ -1583,8 +1603,11 @@ function renderWrong(){
     var mean=(w.m[0]&&w.m[0].t)||'';
     var ago=Math.floor((now-wrongStamp(x))/86400000);
     var agoTxt=ago<=0?'今天错过':(ago+' 天前错过');
+    // 大学英语：同名单词在多个单元有不同的意思，条目上必须标明是哪一单元
+    var unitTxt = (w.isCollege && w.unit) ? (BOOK_NAME[w.book]||'')+' Unit '+w.unit : '';
     return '<div class="wrong-item"><div><div class="wi-word">'+esc(w.w)+tag+'</div>'+
-      '<div class="wi-meta">'+esc(mean)+' · '+(w.ipa||'')+' · '+agoTxt+'</div></div>'+
+      '<div class="wi-meta">'+esc(mean)+' · '+(w.ipa||'')+' · '+agoTxt+'</div>'+
+      (unitTxt?'<div class="wi-unit">'+esc(unitTxt)+'</div>':'')+'</div>'+
       '<div class="wi-count'+(days>interval*2?' long':'')+'">错 '+x.n+' 次</div></div>';
   }).join('');
 }
@@ -1596,7 +1619,8 @@ function renderWrongByDate(){
   (S.wrongLog||[]).forEach(function(it){
     if(!it.date || it.date.indexOf(prefix)!==0) return;
     // 两本错题本按「这个词属于哪本」分开统计
-    var x=S.wrong[it.w];
+    var kk=it.k||it.w;
+    var x=S.wrong[kk];
     var isCol = x && x.college!==undefined ? !!x.college : !!COLLEGE_MAP[String(it.w).toLowerCase()];
     if(wrongBook==='college' ? !isCol : isCol) return;
     (byDate[it.date]=byDate[it.date]||[]).push(it.w);
@@ -1693,8 +1717,8 @@ function searchWords(q){
 
 function statusTag(w){
   if(S.tooEasy[w.w]) return '<span class="st-chip easy">太简单</span>';
-  if(S.wrong[w.w])   return '<span class="st-chip red">错题</span>';
-  if(S.mastered[w.w])return '<span class="st-chip jade">已掌握</span>';
+  if(S.wrong[wordKey(w)])   return '<span class="st-chip red">错题</span>';
+  if(S.mastered[wordKey(w)])return '<span class="st-chip jade">已掌握</span>';
   return '<span class="st-chip">未学</span>';
 }
 
@@ -1778,7 +1802,7 @@ function printPoolWords(){
   var r=printOpts.range;
   if(r==='pool')     return trainedPool().slice();
   if(r==='mastered') return ALL.filter(function(w){ return !!S.mastered[w.w]; });
-  if(r==='wrong')    return cetWrongPool().filter(function(w){ return !!S.wrong[w.w]; });
+  if(r==='wrong')    return cetWrongPool().filter(function(w){ return !!S.wrong[wordKey(w)]; });
   if(r==='tooeasy')  return ALL.filter(function(w){ return !!S.tooEasy[w.w]; });
   if(r==='college')  return COLLEGE.filter(function(w){ return w.book===printOpts.book && w.unit===printOpts.unit; });
   if(r==='allcet')   return ALL.slice();
@@ -1838,6 +1862,7 @@ function doPrint(){
        '<span class="pr-w">'+esc(w.w)+'</span>';
     if(printOpts.withIpa && w.ipa) h+='<span class="pr-ipa">'+esc(w.ipa)+'</span>';
     h+='<span class="pr-mean">'+mean+'</span>';
+    if(w.isCollege && w.unit) h+='<span class="pr-ph">'+(BOOK_NAME[w.book]||'')+' Unit '+w.unit+'</span>';
     if(printOpts.withEn && w.en) h+='<span class="pr-en">'+esc(w.en)+'</span>';
     if(printOpts.withPh && w.ph && w.ph.length){
       h+='<span class="pr-ph">'+w.ph.slice(0,3).map(function(p){ return esc(p.p)+' '+esc(p.t); }).join('；')+'</span>';
@@ -2276,6 +2301,9 @@ if(location.search.indexOf('test=1')>=0){
   window.App._audioSrc=function(){ return currentAudio?currentAudio.src:''; };
   window.App._state=function(){ return JSON.parse(JSON.stringify(S)); };
   window.App._audioUrl=function(w){ return audioUrl(w); };
+  window.App._wordKey=wordKey;
+  window.App._college=function(){ return COLLEGE; };
+  window.App._reveal=reveal;
 }
 
 var booted=false;
