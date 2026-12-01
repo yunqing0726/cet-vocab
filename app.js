@@ -1292,10 +1292,59 @@ function reveal(known){
     },150);
   }
 }
+/* 同名单词的「另一边」释义：
+   用户 2026-12-01 要求 —— 汉语意思分两行，第一行是当前词库的意思，
+   第二行另起一行写大学英语教材里的意思（两边对不上时才显示）。
+   例：charity 四六级「慈善，施舍；慈善机构」/ 大学英语「慈善机构（Unit 1）· 慈善（Unit 3）」。 */
+/* 两个释义「几乎一样」时不重复显示（如 偶尔的/偶尔的；偶然的；不经常的）。
+   按 CJK 字符覆盖率判断：教材释义的字有 8 成以上出现在当前释义里，就认为没新信息。 */
+function glossSame(a, b){
+  function cjk(t){ return String(t||'').replace(/[^\u4e00-\u9fff]/g,''); }
+  var A=cjk(a), B=cjk(b);
+  if(!A || !B) return false;
+  var setB={}; for(var i=0;i<B.length;i++) setB[B[i]]=1;
+  var hit=0;
+  for(var j=0;j<A.length;j++){ if(setB[A[j]]) hit++; }
+  return hit/A.length >= 0.8;
+}
+function otherBookGloss(w){
+  if(!w) return '';
+  var k=String(w.w||'').toLowerCase();
+  if(!k) return '';
+  if(w.isCollege){
+    /* 教材词：补四六级词库里同名词的释义 */
+    var c=null;
+    for(var i=0;i<ALL.length;i++){ if(ALL[i].w.toLowerCase()===k){ c=ALL[i]; break; } }
+    if(!c || !c.m || !c.m.length) return '';
+    var t=c.m.map(function(x){ return (x.p?x.p+'. ':'')+x.t; }).join('；');
+    if(!t) return '';
+    if(glossSame(t, (w.m[0]&&w.m[0].t)||'')) return '';
+    return '四六级：'+t;
+  }
+  /* 四六级词：补教材词库里同名词的释义（可能横跨多个单元，全部列出并标单元） */
+  var rows=[];
+  for(var j=0;j<COLLEGE.length;j++){
+    var x=COLLEGE[j];
+    if(x.w.toLowerCase()===k) rows.push(x);
+  }
+  if(!rows.length) return '';
+  var cur=(w.m||[]).map(function(x){ return x.t; }).join('；');
+  rows=rows.filter(function(x){ return !glossSame((x.m[0]&&x.m[0].t)||'', cur); });
+  if(!rows.length) return '';
+  var single=rows.length===1 && !rows[0].k;
+  var parts=rows.map(function(x){
+    var t=(x.m[0]&&x.m[0].t)||'';
+    if(single) return t;
+    return t+'（'+(BOOK_NAME[x.book]||'')+' Unit '+x.unit+'）';
+  });
+  return '大学英语：'+parts.join(' · ');
+}
 /* 只负责把答案区渲染出来（不写状态），reveal 和「回看已答题目」共用 */
 function renderReveal(w, known){
   var mean=(w.m||[]).map(function(x){ return (x.p?'<span class="pos">'+esc(x.p)+'.</span>':'')+esc(x.t); }).join('；');
+  var og=otherBookGloss(w);
   document.getElementById('answerMean').innerHTML='<span class="pos" style="font-family:Times New Roman,serif">'+esc(w.w)+' '+esc(w.ipa||'')+'</span><br>'+(mean||'—')
+    +(og?'<br><span class="zh-book">'+esc(og)+'</span>':'')
     +(w.zb?'<br><span class="zh-book">书中义：'+esc(w.zb)+'</span>':'');
   var pb=document.getElementById('answerPhrases');
   if(w.ph && w.ph.length){
@@ -1646,7 +1695,9 @@ function reviewWrong(){
 /* ---------- 总览（20 词，注释可点开） ---------- */
 function noteHTML(w){
   var mean=(w.m||[]).map(function(x){ return (x.p?'<span class="pos">'+esc(x.p)+'.</span>':'')+esc(x.t); }).join('；');
+  var og=otherBookGloss(w);
   var h='<div class="ov-note-mean">'+esc(w.w)+' '+(w.ipa||'')+'<br>'+(mean||'—')
+    +(og?'<br><span class="zh-book">'+esc(og)+'</span>':'')
     +(w.zb?'<br><span class="zh-book">书中义：'+esc(w.zb)+'</span>':'')+'</div>';
   if(w.ph&&w.ph.length){
     h+='<div class="ov-note-ph">'+w.ph.slice(0,4).map(function(p){ return '<div><b>'+esc(p.p)+'</b> '+esc(p.t)+'</div>'; }).join('')+'</div>';
@@ -1747,6 +1798,7 @@ function renderSearch(){
         '<div class="sr-line1"><span class="sr-w" onclick="event.stopPropagation();App.speakWord(\''+esc(w.w).replace(/'/g,"\\'")+'\')" title="点击发音">'+esc(w.w)+'</span>'+
         '<span class="sr-ipa">'+(w.ipa||'')+'</span>'+statusTag(w)+'</div>'+
         '<div class="sr-mean">'+(mean||'—')+'</div>'+
+        (function(){ var og=otherBookGloss(w); return og?'<div class="sr-mean sr-other">'+esc(og)+'</div>':''; })()+
         '<div class="sr-src">'+esc(src)+'</div>'+
       '</button>'+
       '<div class="sr-note" id="srnote'+i+'" style="display:none">'+noteHTML(w)+

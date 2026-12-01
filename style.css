@@ -363,6 +363,7 @@ svg{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:1.7;st
 .st-chip.easy{color:var(--ink-soft);background:rgba(35,42,53,.05)}
 .sr-mean{font-size:14px;color:var(--ink);margin-top:4px;line-height:1.55}
 .sr-mean .pos{color:var(--ink-soft);font-style:italic;font-family:var(--serif);margin-right:2px}
+.sr-mean.sr-other{margin-top:2px;font-size:13px;color:var(--jade);background:rgba(47,125,109,.07);border-left:2px solid rgba(47,125,109,.35);padding:2px 8px;border-radius:2px}
 .sr-src{font-size:12px;color:var(--ink-soft);margin-top:4px}
 .sr-note{margin-top:10px;padding:12px;background:var(--paper-2);border:1px solid var(--rule);border-radius:8px}
 
