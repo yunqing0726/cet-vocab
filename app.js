@@ -1696,7 +1696,9 @@ function reviewWrong(){
 function noteHTML(w){
   var mean=(w.m||[]).map(function(x){ return (x.p?'<span class="pos">'+esc(x.p)+'.</span>':'')+esc(x.t); }).join('；');
   var og=otherBookGloss(w);
-  var h='<div class="ov-note-mean">'+esc(w.w)+' '+(w.ipa||'')+'<br>'+(mean||'—')
+  /* 注释默认展开（用户 2026-12-01 要求），所以注释里不再重复单词和音标，
+     只放「完整释义 + 另一本词库释义 + 书中义 + 短语 + 例句」。 */
+  var h='<div class="ov-note-mean">'+(mean||'—')
     +(og?'<br><span class="zh-book">'+esc(og)+'</span>':'')
     +(w.zb?'<br><span class="zh-book">书中义：'+esc(w.zb)+'</span>':'')+'</div>';
   if(w.ph&&w.ph.length){
@@ -1711,14 +1713,16 @@ function renderOverview(){
   var box=document.getElementById('overviewList');
   box.innerHTML=list.map(function(w,i){
     var mean=(w.m[0]&&w.m[0].t)||'';
-    return '<div class="ov-item"><button class="ov-toggle" onclick="App.toggleNote('+i+')">'+
+    /* 注释默认展开（用户 2026-12-01 要求），点标题行收起 */
+    return '<div class="ov-item"><button class="ov-toggle open" onclick="App.toggleNote('+i+')" '+
+      'title="点击收起/展开注释">'+
       '<span class="ov-num">'+(i+1)+'</span>'+
       '<span class="ov-w" onclick="event.stopPropagation();App.speakWord(\''+esc(w.w)+'\')" title="点击发音">'+esc(w.w)+'</span>'+
       '<span class="ov-ipa">'+(w.ipa||'')+'</span><span class="ov-mean">'+esc(mean)+'</span>'+
       '<span class="ov-caret">▾</span></button>'+
-      '<div class="ov-note" id="ovnote'+i+'" style="display:none">'+noteHTML(w)+'</div></div>';
+      '<div class="ov-note" id="ovnote'+i+'">'+noteHTML(w)+'</div></div>';
   }).join('');
-  document.getElementById('overviewCount').textContent=list.length+' 个单词 · 点单词读音，点其他位置展开注释';
+  document.getElementById('overviewCount').textContent=list.length+' 个单词 · 点单词读音，点标题行收起注释';
 }
 function toggleNote(i){
   var el=document.getElementById('ovnote'+i); if(!el) return;

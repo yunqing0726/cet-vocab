@@ -248,22 +248,26 @@ svg{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:1.7;st
 .te-word{font-family:var(--serif);font-size:20px;font-weight:600}
 .te-meta{font-size:12px;color:var(--ink-soft);margin-top:2px}
 
-/* 总览：占满全页，注释可展开。底部留出空间，避免最后一个词被固定按钮挡住 */
+/* 总览：占满全页，注释默认展开、点标题行收起。底部留出空间，避免最后一个词被固定按钮挡住 */
 .ov-list{display:flex;flex-direction:column;border-top:1px solid var(--rule);
-  padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+  padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 .ov-item{border-bottom:1px solid var(--rule);background:var(--paper-2)}
-.ov-toggle{width:100%;display:flex;align-items:center;gap:10px;padding:14px 12px;text-align:left;flex-wrap:wrap}
-.ov-num{font-family:var(--serif);font-size:12px;color:var(--ink-soft);width:20px;flex:0 0 20px}
-.ov-w{font-family:var(--serif);font-size:21px;font-weight:600;flex:0 0 auto}
-.ov-ipa{font-family:var(--serif);font-size:13px;color:var(--red);flex:0 0 auto}
-.ov-mean{font-size:13px;color:var(--ink-soft);flex:1;min-width:0}
-.ov-caret{color:var(--ink-soft);font-size:12px;transition:transform .2s}
+/* 标题行用 grid：单词和音标占第一行，释义另起一行占满整行。
+   原来 flex + flex-wrap 时，长单词（shelf-stable / genetic modified）会把
+   .ov-mean 挤成右侧一条竖排窄列（用户 2026-12-01 截图反馈）。 */
+.ov-toggle{width:100%;display:grid;grid-template-columns:20px auto 1fr auto;
+  align-items:baseline;column-gap:10px;row-gap:2px;padding:14px 12px 10px;text-align:left}
+.ov-num{grid-row:1;grid-column:1;font-family:var(--serif);font-size:12px;color:var(--ink-soft)}
+.ov-w{grid-row:1;grid-column:2;font-family:var(--serif);font-size:21px;font-weight:600;min-width:0;word-break:break-word}
+.ov-ipa{grid-row:1;grid-column:3;font-family:var(--serif);font-size:13px;color:var(--red);min-width:0;word-break:break-word}
+.ov-caret{grid-row:1;grid-column:4;color:var(--ink-soft);font-size:12px;transition:transform .2s}
+.ov-mean{grid-row:2;grid-column:2/5;font-size:13px;color:var(--ink-soft);line-height:1.6}
 .ov-toggle.open .ov-caret{transform:rotate(180deg)}
-.ov-note{padding:2px 16px 16px 42px;font-size:14px;line-height:1.8;background:var(--paper)}
+.ov-note{padding:0 14px 14px 30px;font-size:14px;line-height:1.8;background:var(--paper)}
 .ov-note-mean{font-family:var(--serif);font-size:16px;margin-bottom:8px}
 .ov-note-ph{color:var(--jade);margin-bottom:8px}
 .ov-note-ph b{font-family:var(--serif)}
-.ov-note-ex{color:#55554f;border-top:1px solid var(--rule);padding-top:8px}
+.ov-note-ex{color:#55554f;border-top:1px solid var(--rule);padding-top:8px;white-space:pre-line}
 
 /* 错题本按日期浏览 */
 .month-nav{display:flex;justify-content:space-between;align-items:center;padding:12px 4px;border-bottom:1px solid var(--rule);font-family:var(--serif)}
