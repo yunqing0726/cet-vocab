@@ -141,6 +141,16 @@ COLLEGE.forEach(function(x){ if(!COLLEGE_MAP[x.w.toLowerCase()]) COLLEGE_MAP[x.w
    CET 词条没有 k，键就是单词本身，行为不变。 */
 function wordKey(w){ return (w && (w.k || w.w)) || ''; }
 /* 反向查：键 → 词条（错题本渲染、撤销都要用） */
+/* 四六级词库的词集合（小写）：老错题没写 college 标记时，
+   同时出现在两本词库里的词优先按四六级算——四六级是主库，
+   把四六级错题显示成「综合教程 Unit N」会误导。 */
+var _cetWords=null;
+function cetWordSet(){
+  if(_cetWords) return _cetWords;
+  _cetWords={};
+  ALL.forEach(function(x){ _cetWords[String(x.w).toLowerCase()]=1; });
+  return _cetWords;
+}
 var _keyMap=null;
 function keyMap(){
   if(_keyMap) return _keyMap;
@@ -1526,7 +1536,7 @@ function undoTooEasy(word){
 var wrongRange='all';        // '1'|'3'|'7'|'all'（按「上次答错时间」筛，不是上次复习时间）
 var wrongSize='20';          // '10'|'20'|'30'|'50'|'all' 一次复习多少个
 var wrongBrowse=false;       // false=遗忘曲线排序 true=按日期浏览
-var wrongBook='cet';         // 'cet'=四六级词库 'college'=大学英语词库（两本独立）
+var wrongBook='cet';         // 'cet'=四六级 'college'=大学英语 'all'=两本混在一起
 var browseYear=0, browseMonth=0;
 function setWrongBook(b){ wrongBook=b; renderWrong(); }
 /* 按来源取错题词条：四六级走 CET 词库，大学英语走教材词库。
@@ -1535,15 +1545,41 @@ function setWrongBook(b){ wrongBook=b; renderWrong(); }
    只排除「太简单」和当前选的四/六级范围。 */
 function wrongPoolByBook(){
   if(wrongBook==='college') return COLLEGE.slice();
+  if(wrongBook==='all') return mixedWrongPool();
   return cetWrongPool();
+}
+/* 两本混考：四六级 + 大学英语合并。
+   同名单词可能撞键（教材词 k='' 时键就是裸单词，和四六级撞），
+   按「错题记录说它属于哪本就留哪条」去重，判不出来时优先四六级条。 */
+function mixedWrongPool(){
+  var byKey={};
+  (cetWrongPool()).forEach(function(w){ byKey[wordKey(w)]={w:w, col:false}; });
+  COLLEGE.forEach(function(w){
+    var k=wordKey(w), x=S.wrong[k];
+    // 只有错题记录明确标了 college=true 才算教材词；老数据判不出来时优先四六级条
+    // （四六级是主库，把四六级错题标成「综合教程 Unit N」会误导）
+    if(byKey[k]){
+      if(x && x.college===true) byKey[k]={w:w, col:true};
+    }else{
+      byKey[k]={w:w, col:true};
+    }
+  });
+  return Object.keys(byKey).map(function(k){ return byKey[k].w; });
+}
+/* 这条错题属于哪本？写了 college 标记就以标记为准；
+   老数据没标记时：只有「不在四六级词库、只在教材词库」的词才算大学英语。 */
+function isCollegeWrong(x, w){
+  if(x && x.college!==undefined) return !!x.college;
+  var k=String((w&&w.w)||'').toLowerCase();
+  return !cetWordSet()[k] && !!COLLEGE_MAP[k];
 }
 function wrongFiltered(){
   var now=ts();
   return wrongPoolByBook().filter(function(w){
     var x=S.wrong[wordKey(w)]; if(!x) return false;
     // 两本互不串：老数据没有 college 标记时按词是否在教材词库里判定
-    var isCol = (x.college!==undefined) ? !!x.college : !!COLLEGE_MAP[w.w.toLowerCase()];
-    if(wrongBook==='college' ? !isCol : isCol) return false;
+    var isCol = isCollegeWrong(x, w);
+    if(wrongBook!=='all' && (wrongBook==='college' ? !isCol : isCol)) return false;
     if(wrongRange==='all') return true;
     var days=parseInt(wrongRange,10);
     return (now-wrongStamp(x))/86400000 <= days;
@@ -1584,10 +1620,15 @@ function yesterdayWrongWords(){
   (S.wrongLog||[]).forEach(function(it){
     if(it.date!==y) return;
     var k=it.k||it.w;
-    var w=km[k] || ALL.filter(function(x){ return x.w===it.w; })[0];
+    // 四六级和教材可能有同名单词：优先用错题记录指向的那本
+    var w=km[k];
+    if(!w) w=(S.wrong[k] && S.wrong[k].college===false)
+      ? ALL.filter(function(x){ return x.w===it.w; })[0]
+      : (COLLEGE.filter(function(x){ return x.w===it.w; })[0]
+         || ALL.filter(function(x){ return x.w===it.w; })[0]);
     if(!w) return;
-    var isCol = !!(w && w.isCollege) || !!COLLEGE_MAP[String(it.w).toLowerCase()];
-    if(wrongBook==='college' ? !isCol : isCol) return;
+    var isCol = isCollegeWrong(S.wrong[k], w);
+    if(wrongBook!=='all' && (wrongBook==='college' ? !isCol : isCol)) return;
     var kk=wordKey(w);
     if(seen[kk]) return;
     seen[kk]=1; out.push(w);
@@ -1635,7 +1676,8 @@ function renderWrong(){
   var box=document.getElementById('wrongList');
   if(!list.length){
     box.innerHTML='<div class="empty"><p>这个时间范围内没有错题</p><p style="font-size:13px;margin-top:6px">'+
-      (wrongBook==='college'?'去「大学英语」里做几套，答错的词会收进这里':'答错的单词会自动收进来')+'</p></div>';
+      (wrongBook==='college'?'去「大学英语」里做几套，答错的词会收进这里'
+        : (wrongBook==='all'?'四六级和大学英语答错的词都会收进这里':'答错的单词会自动收进来'))+'</p></div>';
     if(wrongBrowse) renderWrongByDate();
     return;
   }
@@ -1670,8 +1712,8 @@ function renderWrongByDate(){
     // 两本错题本按「这个词属于哪本」分开统计
     var kk=it.k||it.w;
     var x=S.wrong[kk];
-    var isCol = x && x.college!==undefined ? !!x.college : !!COLLEGE_MAP[String(it.w).toLowerCase()];
-    if(wrongBook==='college' ? !isCol : isCol) return;
+    var isCol = isCollegeWrong(x, {w:it.w});
+    if(wrongBook!=='all' && (wrongBook==='college' ? !isCol : isCol)) return;
     (byDate[it.date]=byDate[it.date]||[]).push(it.w);
   });
   var dates=Object.keys(byDate).sort().reverse();
