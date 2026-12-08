@@ -2589,7 +2589,7 @@ function boot(){
   window.addEventListener('online',function(){syncExamVocab(true);syncPrivateDrive(true);});
   document.addEventListener('visibilitychange',function(){if(!document.hidden){syncExamVocab(false);syncPrivateDrive(false);}});
   if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('controllerchange',function(){syncExamVocab(true);});
-  setInterval(function(){if(!document.hidden)syncPrivateDrive(false);},300000);
+  setInterval(function(){if(!document.hidden){syncExamVocab(false);syncPrivateDrive(false);}},300000);
 }
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot);
 else boot();
