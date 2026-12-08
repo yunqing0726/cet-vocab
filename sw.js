@@ -2,7 +2,7 @@
    缓存版本升级：改 CACHE 名称即可触发旧缓存清理
    注意：预缓存必须用 cache:'reload' 绕过浏览器 HTTP 缓存，
    否则 GitHub Pages 的 max-age 会让新版本装进旧文件。 */
-var CACHE = 'cet-vocab-v43';
+var CACHE = 'cet-vocab-v44';
 var CORE = [
   './',
   './index.html',
@@ -48,6 +48,10 @@ self.addEventListener('fetch', function(e){
   var url = new URL(req.url);
   if(url.origin !== self.location.origin) return;   // 外部接口(有道发音)直接放行
 
+  // 新鲜词汇检查只走网络，绝不回退离线缓存。
+  if(url.pathname.endsWith('/exam_vocab.json')&&url.searchParams.get('fresh')==='1'){
+    e.respondWith(fetch(new Request(req,{cache:'no-store'})).then(function(res){var headers=new Headers(res.headers);headers.set('X-CET-Network','1');return new Response(res.body,{status:res.status,statusText:res.statusText,headers:headers});}));return;
+  }
   // 归一化：去掉版本查询参数，让 ?v=... 能命中不带参数的缓存
   var clean = new URL(url.href);
   var hasVersion = clean.search.indexOf('v=') >= 0;

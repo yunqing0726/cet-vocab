@@ -41,7 +41,7 @@ var S = {
   lastResult: null,      // 上一套结算
   trans: {wrong:{}, learned:{}},   // 翻译词块的独立记忆记录（与两本错题本分开）
   essayFav: {},          // 收藏的作文 id
-  examVocab: [], examVersion: ''  // 真题词库及已同步词条（仅本地）
+  examVocab: [], examVersion: '', privateExamVocab:[],privateExamVersion:'',manualExamVocab:[],retainedExamVocab:[],examSyncHistory:[],examUndoVersions:{}
 };
 
 /* 老数据没有 lastWrong 的，用 first（第一次答错时间）补上 */
@@ -2048,7 +2048,7 @@ function snapshotPayload(){
     theta:S.theta, thetaN:S.thetaN, adaptiveLog:S.adaptiveLog,
     adaptiveSeen:S.adaptiveSeen, learned:S.learned,
     batchCursor:S.batchCursor, batchNo:S.batchNo, lastResult:S.lastResult,
-    examVocab:S.examVocab, examVersion:S.examVersion
+    examVocab:S.examVocab, examVersion:S.examVersion,privateExamVocab:S.privateExamVocab,privateExamVersion:S.privateExamVersion,manualExamVocab:S.manualExamVocab,retainedExamVocab:S.retainedExamVocab,examUndoVersions:S.examUndoVersions
   };
 }
 function readBackups(){ try{ return JSON.parse(localStorage.getItem(LS_BAK)||'[]')||[]; }catch(e){ return []; } }
@@ -2187,6 +2187,9 @@ function normalizeBackup(o){
   if(o.placeAsked) out.placeAsked=o.placeAsked;
   if(Array.isArray(o.examVocab))out.examVocab=mergeExamEntries([],o.examVocab);
   if(typeof o.examVersion==='string')out.examVersion=o.examVersion;
+  ['privateExamVocab','manualExamVocab','retainedExamVocab'].forEach(function(k){if(Array.isArray(o[k]))out[k]=mergeExamEntries([],o[k]);});
+  if(typeof o.privateExamVersion==='string')out.privateExamVersion=o.privateExamVersion;
+  if(o.examUndoVersions&&typeof o.examUndoVersions==='object')out.examUndoVersions=o.examUndoVersions;
   return out;
 }
 /* 把归一化后的备份并进当前状态：词条级合并，不丢当前进度 */
@@ -2267,7 +2270,8 @@ function mergeBackup(inc){
   if(typeof inc.theta==='number'){
     if(!S.thetaN || S.thetaN===0 || Math.abs((inc.theta||0))>Math.abs(S.theta||0)){ S.theta=inc.theta; S.thetaN=inc.thetaN||S.thetaN||0; }
   }
-  if(inc.examVocab){S.examVocab=mergeExamEntries(S.examVocab||[],inc.examVocab);if(String(inc.examVersion||'')>String(S.examVersion||''))S.examVersion=inc.examVersion;hydrateExamWords();}
+  [['examVocab','examVersion'],['privateExamVocab','privateExamVersion']].forEach(function(f){if(inc[f[0]]&&String(inc[f[1]]||'')>=String(S[f[1]]||'')){S[f[0]]=String(inc[f[1]]||'')>String(S[f[1]]||'')?inc[f[0]]:mergeExamEntries(S[f[0]]||[],inc[f[0]]);S[f[1]]=inc[f[1]]||S[f[1]];}});
+  ['manualExamVocab','retainedExamVocab'].forEach(function(k){if(inc[k])S[k]=mergeExamEntries(S[k]||[],inc[k]);});S.examUndoVersions=Object.assign({},inc.examUndoVersions||{},S.examUndoVersions||{});S.examSyncHistory=[];hydrateExamWords();
   return added;
 }
 /* 覆盖式导入：完全用备份替换（保留当前词库范围） */
@@ -2287,23 +2291,9 @@ function importFromText(text, mode){
   var obj=null;
   // 1) 先按 JSON 解析（备份文件）
   try{ obj=JSON.parse(raw); }catch(e){ obj=null; }
-  // 2) 不是 JSON → 当成「一行一个单词」的清单，标记为已掌握
-  if(!obj){
-    var words=raw.split(/[\s,，、;；]+/).map(function(x){ return x.trim(); }).filter(Boolean);
-    var known={}, hit=0;
-    ALL.forEach(function(w){ known[w.w.toLowerCase()]=w; });
-    var added=0;
-    words.forEach(function(x){
-      var w=known[x.toLowerCase()]; if(!w) return;
-      hit++;
-      if(!S.mastered[w.w]){ S.mastered[w.w]={n:1}; added++; }
-    });
-    if(!hit){ toast('没认出可导入的单词，请检查内容'); return; }
-    S.placementDone=S.placementDone||true;
-    save(); renderHome();
-    toast('已导入 '+added+' 个词（清单里 '+hit+' 个能对上词库）');
-    return;
-  }
+  if(!obj){try{importLocalWords(raw);}catch(e){toast('词汇导入失败：'+e.message);}return;}
+  if(obj.schema===1||obj.schema===2){try{applyExam(prepareExamSync(S,EXAM_BASE,obj,Date.now(),'private'),'私人文件');}catch(e){toast('私人词汇导入失败：'+e.message);}return;}
+  if(Array.isArray(obj)||typeof obj!=='object'||!['mastered','wrong','learned','examVocab','privateExamVocab','daily','level'].some(function(k){return Object.prototype.hasOwnProperty.call(obj,k);})){toast('无法识别备份或真题 JSON');return;}
   var inc=normalizeBackup(obj);
   var cnt={mastered:0,wrong:0,tooEasy:0,daily:0};
   if(mode==='replace') cnt=replaceBackup(inc);
@@ -2350,7 +2340,7 @@ function blankState(){
     placePool:[],placeAsked:{},placeIdx:0,placeCorrect:0,placeAnswers:[],
     theta:0,thetaN:0,thetaSeq:0,adaptiveLog:[],adaptiveSeen:{},learned:{},
     batchCursor:0,batchNo:0,lastResult:null,
-    trans:{wrong:{},learned:{}}, essayFav:{}, examVocab:[], examVersion:''};
+    trans:{wrong:{},learned:{}}, essayFav:{}, examVocab:[], examVersion:'',privateExamVocab:[],privateExamVersion:'',manualExamVocab:[],retainedExamVocab:[],examSyncHistory:[],examUndoVersions:{}};
 }
 /* 清空数据：两步确认。第一步系统弹窗，第二步要把按钮再按一次，
    这样误触/连点都不会直接清空（连点两次同位置的间隔太短，会被冷却挡住）。 */
@@ -2374,7 +2364,7 @@ function clearAll(){
   clearArmedUntil = 0;
   if(btn){ btn.textContent = '清空'; btn.classList.remove('armed'); }
   localStorage.removeItem(LS);
-  localStorage.removeItem(LS + '_bak');
+  localStorage.removeItem(LS + '_bak');localStorage.removeItem(DRIVE_CFG);driveToken='';driveExpiry=0;
   var lv=S.level||'both', acc=S.accent||2;
   S=blankState(); S.level=lv; S.accent=acc;hydrateExamWords();
   save(); toast('已清空全部数据'); go('home');
@@ -2421,62 +2411,122 @@ function buildExamPool(base,entries){
   return pool;
 }
 
-function prepareExamSync(state,base,feed,now){
-  if(!feed||feed.schema!==1||typeof feed.version!=='string'||!/^\d{8}[a-z0-9]{0,8}$/.test(feed.version))throw Error('无效真题词库版本');
-  var incoming=normalizeExamEntries(feed.entries),old=normalizeExamEntries(state.examVocab||[]);
-  var known=new Set(old.map(function(x){return x.word;}));
-  var merged=mergeExamEntries(old,incoming);
-  var keys=Object.create(null);
-  base.forEach(function(w){keys[w.w.toLowerCase()]=w.k||w.w;});
-  var wrong=Object.assign({},state.wrong||{}), added=0,skipped=0;
-  merged.forEach(function(e){
-    if(known.has(e.word))return;
-    var k=keys[e.word]||e.word;
-    if(Object.prototype.hasOwnProperty.call(wrong,k))return;
-    if(state.tooEasy&&(state.tooEasy[k]||state.tooEasy[e.word])){skipped++;return;}
-    wrong[k]={n:0,rep:0,first:now,last:now,level:e.levels[0],S:0.5,D:5,college:false,examAdded:true};added++;
+/* 独立来源；schema 1 增量，schema 2 完整快照。 */
+var EXAM_FIELDS={public:['examVocab','examVersion'],private:['privateExamVocab','privateExamVersion'],manual:['manualExamVocab',null]};
+function allExamEntries(state){
+  return mergeExamEntries(mergeExamEntries(state.examVocab||[],state.privateExamVocab||[]),mergeExamEntries(state.manualExamVocab||[],state.retainedExamVocab||[]));
+}
+function examStub(word,levels,meaning){return {word:word,levels:levels||[4,6],meanings:[{p:'',t:meaning||'待补充释义'}],categories:[],notes:[],forms:[],sources:[]};}
+function examKey(s){return String(s||'').trim().toLowerCase().replace(/\s+/g,' ');}
+function resolveExamForms(items,known,base){
+  var exact=Object.create(null),aliases=Object.create(null);
+  base.forEach(function(w){exact[examKey(w.w)]=true;});
+  known.concat(items).forEach(function(e){e.forms.forEach(function(f){var k=examKey(f);if(k&&k!==e.word)(aliases[k]||(aliases[k]=new Set())).add(e.word);});});
+  return items.map(function(e){var opts=aliases[e.word];if(exact[e.word]||!opts||opts.size!==1)return e;
+    var target=Array.from(opts)[0];if(aliases[target]&&aliases[target].size)return e;
+    return Object.assign({},e,{word:target,forms:Array.from(new Set(e.forms.concat([e.word])))});
   });
-  var version=String(state.examVersion||'')>feed.version?state.examVersion:feed.version;
-  var changed=added>0||version!==state.examVersion||JSON.stringify(old)!==JSON.stringify(merged);
-  return {state:Object.assign({},state,{wrong:wrong,examVocab:merged,examVersion:version}),added:added,skipped:skipped,changed:changed};
 }
-var EXAM_BASE=ALL.slice(), examBusy=false, examChecked=0, examMessage='';
-function hydrateExamWords(){
-  ALL=buildExamPool(EXAM_BASE,mergeExamEntries([],S.examVocab||[]));
-  _cetWords=null; _keyMap=null; _wordMap=null; _impRange=null;
+function prepareExamSync(state,base,feed,now,source){
+  source=source||'public';var f=EXAM_FIELDS[source];if(!f)throw Error('无效来源');
+  var field=f[0],vf=f[1],version=vf?String(state[vf]||''):'';
+  if(!feed||[1,2].indexOf(feed.schema)<0||(vf&&(typeof feed.version!=='string'||!/^\d{8}[a-z0-9]{0,8}$/.test(feed.version))))throw Error('无效版本');
+  var old=normalizeExamEntries(state[field]||[]),incoming=normalizeExamEntries(feed.entries);
+  if(vf&&feed.version<version)return {state:state,changed:false,stale:true};
+  if(vf&&state.examUndoVersions&&state.examUndoVersions[source]===feed.version)return {state:state,changed:false,undone:true};
+  incoming=resolveExamForms(incoming,feed.schema===2?allExamEntries(Object.assign({},state,{[field]:[]})):allExamEntries(state),base);
+  var merged=mergeExamEntries(feed.schema===2?[]:old,incoming);
+  if(vf&&feed.version===version){if(JSON.stringify(old)!==JSON.stringify(merged))throw Error('同版本内容不同，请提高版本号');return {state:state,changed:false};}
+  var keys=Object.create(null);base.forEach(function(w){keys[examKey(w.w)]=wordKey(w);});
+  var known=new Set(old.map(function(e){return e.word;})),wrong=Object.assign({},state.wrong||{}),additions=Object.create(null),skipped=0;
+  merged.forEach(function(e){if(known.has(e.word))return;var k=keys[e.word]||e.word;
+    if(Object.prototype.hasOwnProperty.call(wrong,k))return;
+    if((state.tooEasy&&(state.tooEasy[k]||state.tooEasy[e.word]))||(state.mastered&&(state.mastered[k]||state.mastered[e.word]))){skipped++;return;}
+    wrong[k]={n:0,rep:0,first:now,last:now,level:e.levels[0],S:0.5,D:5,college:false,examAdded:true};additions[k]=wrong[k];
+  });
+  var next=Object.assign({},state,{wrong:wrong});next[field]=merged;if(vf)next[vf]=feed.version;
+  var remaining=new Set(allExamEntries(next).map(function(e){return e.word;})),retained=(state.retainedExamVocab||[]).slice();
+  old.forEach(function(e){var k=keys[e.word]||e.word;if(!keys[e.word]&&!remaining.has(e.word)&&(wrong[k]||(state.learned||{})[k]||(state.mastered||{})[k]))retained.push(examStub(e.word,e.levels));});
+  next.retainedExamVocab=mergeExamEntries([],retained);
+  var added=Object.keys(additions).length,changed=added>0||JSON.stringify(old)!==JSON.stringify(merged)||(vf&&version!==feed.version);
+  if(changed){
+    next.examSyncHistory=[{source:source,ts:now,version:vf?feed.version:'手动',beforeVersion:version,before:old,beforeRetained:state.retainedExamVocab||[],added:JSON.parse(JSON.stringify(additions)),skipped:skipped}].concat(state.examSyncHistory||[]).slice(0,5);
+    next.examUndoVersions=Object.assign({},state.examUndoVersions||{});delete next.examUndoVersions[source];
+  }
+  return {state:next,added:added,skipped:skipped,changed:!!changed};
 }
+function undoExamUpdate(state){
+  var h=(state.examSyncHistory||[])[0];if(!h)throw Error('没有可撤销的更新');
+  if(state.session)throw Error('请先完成当前测验再撤销');
+  var f=EXAM_FIELDS[h.source],wrong=Object.assign({},state.wrong||{}),added=h.added||{};
+  Object.keys(added).forEach(function(k){if(JSON.stringify(wrong[k])!==JSON.stringify(added[k])||(state.learned||{})[k]||(state.mastered||{})[k]||(state.tooEasy||{})[k])throw Error('新增词已被学习或修改，为保护进度不能撤销');delete wrong[k];});
+  var next=Object.assign({},state,{wrong:wrong,retainedExamVocab:h.beforeRetained||[],examSyncHistory:state.examSyncHistory.slice(1)});
+  next[f[0]]=h.before;if(f[1])next[f[1]]=h.beforeVersion;
+  next.examUndoVersions=Object.assign({},state.examUndoVersions||{});if(f[1])next.examUndoVersions[h.source]=h.version;return next;
+}
+var EXAM_BASE=ALL.slice(),examBusy=false,examChecked=0,examMessage='',privateMessage='',driveBusy=false,driveChecked=0,driveToken='',driveExpiry=0;
+var DRIVE_CFG='cet_private_drive_config_v1';
+function hydrateExamWords(){ALL=buildExamPool(EXAM_BASE,allExamEntries(S));_cetWords=null;_keyMap=null;_wordMap=null;_impRange=null;}
 function examInfo(w){
-  var e=w.exam||(S.examVocab||[]).find(function(x){return x.word===String(w.w||'').toLowerCase();});
-  if(!e)return '';
-  var lines=['真题释义：'+e.meanings.map(function(m){return (m.p?m.p+' ':'')+m.t;}).join('；'),
-    e.categories.length?'分类：'+e.categories.join(' / '):'',
-    e.forms.length?'原题词形：'+e.forms.join(' / '):'',
-    e.notes.length?'搭配与备注：'+e.notes.join('；'):'',
-    e.sources.length?'来源：'+e.sources.join('；'):''];
+  var e=w.exam||allExamEntries(S).find(function(x){return x.word===examKey(w.w);});if(!e)return '';
+  var lines=['真题释义：'+e.meanings.map(function(m){return (m.p?m.p+' ':'')+m.t;}).join('；'),e.categories.length?'分类：'+e.categories.join(' / '):'',e.forms.length?'原题词形：'+e.forms.join(' / '):'',e.notes.length?'搭配与备注：'+e.notes.join('；'):'',e.sources.length?'来源：'+e.sources.join('；'):''];
   return '<div class="ov-note-ex">'+lines.filter(Boolean).map(esc).join('<br>')+'</div>';
 }
+function driveConfig(){try{return JSON.parse(localStorage.getItem(DRIVE_CFG)||'null');}catch(e){return null;}}
 function examStatus(){
-  var el=document.getElementById('examSyncStatus');
-  if(el)el.textContent=examMessage||('已缓存 '+(S.examVocab||[]).length+' 条 · '+(S.examVersion||'首次联网自动同步'));
+  var el=document.getElementById('examSyncStatus');if(el)el.textContent=examMessage||('本地 '+(S.examVocab||[]).length+' 条 · '+(S.examVersion||'未同步'));
+  var p=document.getElementById('privateSyncStatus');if(p)p.textContent=privateMessage||('私人 '+(S.privateExamVocab||[]).length+' 条 · '+(S.privateExamVersion||'未同步')+(driveConfig()?' · 需要授权':' · 未配置'));
+  var h=document.getElementById('examHistory');if(h)h.innerHTML=(S.examSyncHistory||[]).map(function(x,i){return '<div class="bak-item"><div class="bak-meta"><b>'+esc(({public:'公共',private:'私人',manual:'手动'})[x.source])+' · '+esc(x.version)+'</b><span>'+esc(new Date(x.ts).toLocaleString())+' · 新增 '+Object.keys(x.added||{}).length+' · 跳过 '+(x.skipped||0)+'</span></div>'+(i===0?'<button class="btn btn-ghost small-btn" onclick="App.undoExamSync()">撤销</button>':'')+'</div>';}).join('')||'<div class="bak-none">暂无更新记录</div>';
 }
+function persistExam(next){
+  localStorage.setItem(LS,JSON.stringify(next));S=next;hydrateExamWords();
+  var home=document.getElementById('view-home'),wrong=document.getElementById('view-wrongbook');
+  if(home&&home.classList.contains('active'))renderHome();if(wrong&&wrong.classList.contains('active'))renderWrong();examStatus();
+}
+function applyExam(r,label){if(r.changed)persistExam(r.state);var msg=r.stale?'旧版本，未导入':r.undone?'此版本已撤销，等待新版本':r.changed?'已更新 · 新增待复习 '+r.added+' · 跳过 '+r.skipped:'无新增或已是当前版本';if(r.changed)toast(label+'：'+msg);return msg;}
+function undoExamSync(){if(!confirm('撤销最近一次词汇更新？已学习的新增词受保护。'))return;try{persistExam(undoExamUpdate(S));examMessage='最近词汇更新已撤销';privateMessage='';examStatus();toast('已撤销');}catch(e){toast(e.message);}}
+function importLocalWords(raw){
+  if(raw.length>400000)throw Error('文本过大');var words=Array.from(new Set(raw.split(/[\n\r,，、;；]+/).map(examKey).filter(Boolean)));
+  if(!words.length)throw Error('没有单词');var map=Object.create(null);EXAM_BASE.forEach(function(w){map[examKey(w.w)]=w;});
+  var entries=words.map(function(k){var w=map[k],e=examStub(k,w&&(w.l===4||w.l===6)?[w.l]:[4,6]);if(w&&Array.isArray(w.m)&&w.m.length)e.meanings=w.m.slice(0,80).map(function(m){return {p:String(m.p||'').slice(0,30),t:String(m.t||'待补充释义').slice(0,1000)};});return e;});
+  toast(applyExam(prepareExamSync(S,EXAM_BASE,{schema:1,entries:entries},Date.now(),'manual'),'本地导入')+'（未标记为已掌握）');
+}
+function parseExamFeed(raw){if(raw.length>4000000)throw Error('词库文件过大');return JSON.parse(raw);}
 function syncExamVocab(force){
   if(examBusy||(!force&&Date.now()-examChecked<60000))return;
-  examBusy=true;examChecked=Date.now();examMessage='检查真题词汇更新…';examStatus();
-  return fetch('./exam_vocab.json?v='+Date.now(),{cache:'reload',credentials:'same-origin'}).then(function(r){
-    if(!r.ok)throw Error('HTTP '+r.status);return r.text();
-  }).then(function(raw){
-    if(raw.length>4000000)throw Error('词库文件过大');
-    var result=prepareExamSync(S,EXAM_BASE,JSON.parse(raw),Date.now());
-    if(result.changed){
-      localStorage.setItem(LS,JSON.stringify(result.state));
-      S=result.state;hydrateExamWords();
-      var home=document.getElementById('view-home'),wrong=document.getElementById('view-wrongbook');
-      if(home&&home.classList.contains('active'))renderHome();
-      if(wrong&&wrong.classList.contains('active'))renderWrong();
-      if(result.added)toast('真题词汇已同步：新增 '+result.added+' 条待复习');
-    }
-    examMessage='真题词汇 '+S.examVocab.length+' 条 · 版本 '+S.examVersion+(result.added?' · 新增 '+result.added:' · 无重复导入');
-  }).catch(function(){examMessage='同步暂未成功，已保留本地词汇及学习记录';}).then(function(){examBusy=false;examStatus();});
+  if(navigator.onLine===false){examMessage='离线：只使用本地词汇，未检查网络版本';examStatus();return;}
+  examBusy=true;examChecked=Date.now();examMessage='检查公共真题词汇…';examStatus();
+  return fetch('./exam_vocab.json?v='+Date.now()+'&fresh=1',{cache:'no-store',credentials:'same-origin'}).then(function(r){
+    if(!r.ok)throw Error('HTTP '+r.status);if(navigator.serviceWorker&&navigator.serviceWorker.controller&&r.headers.get('X-CET-Network')!=='1')throw Error('未确认真实网络响应');return r.text();
+  }).then(function(raw){examMessage='公共词汇 '+applyExam(prepareExamSync(S,EXAM_BASE,parseExamFeed(raw),Date.now(),'public'),'公共词汇')+' · '+S.examVersion;}).catch(function(){examMessage='未确认网络更新，保留本地词汇及记录';}).then(function(){examBusy=false;examStatus();});
+}
+function configurePrivateDrive(){
+  var old=driveConfig()||{},client=prompt('Google OAuth Web 客户端 ID（不是密钥）',old.client||'');if(client===null)return;client=client.trim();
+  var file=prompt('私人真题 JSON 文件 ID（Drive 链接中的 ID）',old.file||'');if(file===null)return;file=file.trim();
+  if(!/^[a-zA-Z0-9._-]+\.apps\.googleusercontent\.com$/.test(client)||!/^[a-zA-Z0-9_-]{10,200}$/.test(file)){toast('客户端 ID 或文件 ID 格式不正确');return;}
+  try{localStorage.setItem(DRIVE_CFG,JSON.stringify({client:client,file:file}));driveToken='';driveExpiry=0;privateMessage='已配置，请点击授权';examStatus();}catch(e){toast('无法保存配置');}
+}
+function authorizePrivateDrive(){
+  var cfg=driveConfig();if(!cfg){configurePrivateDrive();return;}
+  if(!confirm('Google Drive 只读授权范围包括你的 Drive 文件；词频通只请求指定 JSON，不上传资料，访问令牌只保留在页面内存。继续？'))return;
+  if(!window.google||!google.accounts||!google.accounts.oauth2){
+    var s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;
+    s.onload=function(){privateMessage='授权组件已就绪，请再次点击授权';examStatus();};s.onerror=function(){privateMessage='授权组件加载失败';examStatus();};document.head.appendChild(s);return;
+  }
+  try{google.accounts.oauth2.initTokenClient({client_id:cfg.client,scope:'https://www.googleapis.com/auth/drive.readonly',include_granted_scopes:false,callback:function(r){
+    if(r.error||!r.access_token||!google.accounts.oauth2.hasGrantedAllScopes(r,'https://www.googleapis.com/auth/drive.readonly')){privateMessage='未获得只读授权';examStatus();return;}
+    if(JSON.stringify(cfg)!==JSON.stringify(driveConfig()))return;driveToken=r.access_token;driveExpiry=Date.now()+Math.max(0,(Number(r.expires_in)||0)-60)*1000;syncPrivateDrive(true);
+  },error_callback:function(){privateMessage='Google 授权未完成';examStatus();}}).requestAccessToken({prompt:''});}catch(e){privateMessage='无法启动 Google 授权';examStatus();}
+}
+function disconnectPrivateDrive(){driveToken='';driveExpiry=0;localStorage.removeItem(DRIVE_CFG);privateMessage='已断开，保留本地词汇；可在 Google 账号权限页撤销授权';examStatus();}
+function syncPrivateDrive(force){
+  var cfg=driveConfig();if(!cfg||driveBusy||(!force&&Date.now()-driveChecked<60000))return;
+  if(!driveToken||Date.now()>=driveExpiry){privateMessage='请重新授权，令牌不持久保存';examStatus();return;}
+  if(navigator.onLine===false){privateMessage='离线，未检查私人网络版本';examStatus();return;}
+  var token=driveToken;driveBusy=true;driveChecked=Date.now();privateMessage='检查私人 Drive 词汇…';examStatus();
+  return fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(cfg.file)+'?alt=media',{cache:'no-store',headers:{Authorization:'Bearer '+token},credentials:'omit',redirect:'error'}).then(function(r){
+    if(r.status===401||r.status===403){if(token===driveToken){driveToken='';driveExpiry=0;}throw Error('需要重新授权');}if(!r.ok)throw Error('Drive HTTP '+r.status);return r.text();
+  }).then(function(raw){if(token!==driveToken||JSON.stringify(cfg)!==JSON.stringify(driveConfig()))return;privateMessage='私人词汇 '+applyExam(prepareExamSync(S,EXAM_BASE,parseExamFeed(raw),Date.now(),'private'),'私人词汇')+' · '+S.privateExamVersion;}).catch(function(e){privateMessage='私人同步未完成：'+e.message+'；保留本地记录';}).then(function(){driveBusy=false;examStatus();});
 }
 
 /* ---------- 启动 ---------- */
@@ -2490,7 +2540,7 @@ window.App={
   reviewWrong:reviewWrong, reviewYesterday:reviewYesterday, jumpTo:jumpTo, setWrongSize:setWrongSize, goWrongNormal:goWrongNormal, toggleNote:toggleNote, finishOverview:finishOverview, finishQuiz:finishQuiz,
   nextBatch:nextBatch, speakWord:speakWord,
   resetPlacement:resetPlacement, exportData:exportData, importData:importData, clearAll:clearAll,
-  openImport:openImport, doPasteImport:doPasteImport, restoreSnapshot:restoreSnapshot, syncExamVocab:syncExamVocab,
+  openImport:openImport, doPasteImport:doPasteImport, restoreSnapshot:restoreSnapshot, syncExamVocab:syncExamVocab,undoExamSync:undoExamSync,configurePrivateDrive:configurePrivateDrive,authorizePrivateDrive:authorizePrivateDrive,disconnectPrivateDrive:disconnectPrivateDrive,syncPrivateDrive:syncPrivateDrive,
   importFromClipboard:importFromClipboard, autoSnapshot:autoSnapshot, renderBackupInfo:renderBackupInfo,
   openSearch:openSearch, onSearchInput:onSearchInput, clearSearch:clearSearch,
   toggleSearchNote:toggleSearchNote, quizOneWord:quizOneWord,
@@ -2536,8 +2586,10 @@ function boot(){
   }
   window.scrollTo(0,0);
   syncExamVocab(true);
-  window.addEventListener('online',function(){syncExamVocab(true);});
-  document.addEventListener('visibilitychange',function(){if(!document.hidden)syncExamVocab(false);});
+  window.addEventListener('online',function(){syncExamVocab(true);syncPrivateDrive(true);});
+  document.addEventListener('visibilitychange',function(){if(!document.hidden){syncExamVocab(false);syncPrivateDrive(false);}});
+  if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('controllerchange',function(){syncExamVocab(true);});
+  setInterval(function(){if(!document.hidden)syncPrivateDrive(false);},300000);
 }
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot);
 else boot();
