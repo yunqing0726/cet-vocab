@@ -504,3 +504,8 @@ svg{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:1.7;st
 :root[data-study-theme=dark]{color-scheme:dark;--paper:#171b1b;--paper-2:#232929;--ink:#e5e8e4;--ink-soft:#a5b0ad;--rule:#404946;--jade:#91c7b5;--red:#f0a09b}
 @media(prefers-color-scheme:dark){:root[data-study-theme=auto]{color-scheme:dark;--paper:#171b1b;--paper-2:#232929;--ink:#e5e8e4;--ink-soft:#a5b0ad;--rule:#404946;--jade:#91c7b5;--red:#f0a09b}}
 :root[data-study-motion=reduce] *{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+
+/* Theme tokens also cover fixed chrome and interactive controls. */
+html{background:var(--paper)}.topbar,.bottom-nav,.fixed-bottom{background:var(--paper)}.bottom-nav button{color:var(--ink-soft)}.bottom-nav button.on{color:var(--jade)}
+@media(min-width:900px){.fixed-bottom{max-width:860px}}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--jade);outline-offset:3px}
