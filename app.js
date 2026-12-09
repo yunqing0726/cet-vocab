@@ -1181,7 +1181,7 @@ function snapshot(w){
   var rec=ss.rec[wordKey(w)]||(ss.rec[wordKey(w)]={main:false,retest:false});
   return {
     word:w.w, key:wordKey(w),
-    skillEventId:quizSkillId(w),prevSkillEvent:(S.skillEvents||{})[quizSkillId(w)]||null,
+    skillEventId:ss.mode==='main'?quizSkillId(w):null,prevSkillEvent:ss.mode==='main'?((S.skillEvents||{})[quizSkillId(w)]||null):null,
     prevWrong:JSON.parse(JSON.stringify(S.wrong[wordKey(w)]||null)),
     prevMastered:JSON.parse(JSON.stringify(S.mastered[wordKey(w)]||null)),
     prevDaily:JSON.parse(JSON.stringify(S.daily[today()]||null)),
@@ -1380,7 +1380,7 @@ function renderRevealDetails(w, known){
   var og=otherBookGloss(w);
   document.getElementById('answerMean').innerHTML='<span class="pos" style="font-family:Times New Roman,serif">'+esc(w.w)+' '+esc(w.ipa||'')+'</span><br>'+(mean||'—')
     +(og?'<br><span class="zh-book">'+esc(og)+'</span>':'')
-    +(w.zb?'<br><span class="zh-book">书中义：'+esc(w.zb)+'</span>':'')+examInfo(w)+skillSummary(w);
+    +(w.zb?'<br><span class="zh-book">书中义：'+esc(w.zb)+'</span>':'')+examInfo(w)+(S.session&&S.session.mode==='main'?skillSummary(w):'');
   var pb=document.getElementById('answerPhrases');
   if(w.ph && w.ph.length){
     pb.innerHTML='<div class="phrase-title">常用短语</div>'+w.ph.slice(0,5).map(function(p){
@@ -2551,10 +2551,12 @@ function mergeSkills(x,y){
   return a;
 }
 
+// Retain old events for backup/audit, but exclude identifiable within-batch drills from ability evidence.
+function isAbilityEvidence(id,e){return !!e&&!e.deleted&&!/^quiz:[^:]+:(?:retest|final):/.test(id);}
 function buildSkills(events){
   const out={read:Object.create(null),listen:Object.create(null),spell:Object.create(null),dictation:Object.create(null),context:Object.create(null),recognition:Object.create(null),passage:Object.create(null)};
   const minute=60000,day=86400000,intervals=[1,3,7,14,30,60,120];
-  Object.entries(normalizeSkills(events)).filter(x=>!x[1].deleted).sort((a,b)=>a[1].at-b[1].at||a[0].localeCompare(b[0])).forEach(([id,e])=>{
+  Object.entries(normalizeSkills(events)).filter(x=>isAbilityEvidence(x[0],x[1])).sort((a,b)=>a[1].at-b[1].at||a[0].localeCompare(b[0])).forEach(([id,e])=>{
     const x=out[e.mode][e.word]||(out[e.mode][e.word]={n:0,ok:0,misses:0,streak:0,stage:0,last:0,due:0,interval:0});
     x.n++;if(e.ok){
       x.ok++;x.streak++;
@@ -2594,8 +2596,8 @@ function skillId(){return (typeof crypto!=='undefined'&&crypto.randomUUID)?crypt
 function skillSet(id,e){var next=Object.assign(Object.create(null),S.skillEvents||{});next[id]=e;S.skillEvents=next;}
 function skillEvent(word,mode,ok,at){return {word:word,mode:mode,ok:!!ok,at:at,updated:at,deleted:false};}
 function quizSkillId(w){var ss=S.session;if(!ss.skillId)ss.skillId=skillId();return 'quiz:'+ss.skillId+':'+wAnsKey(ss.mode,w);}
-function skillQuizRecord(w,known){var ss=S.session;if(!ss||!w)return;var id=quizSkillId(w),now=ts(),prev=(S.skillEvents||{})[id],e=skillEvent(wordKey(w),ss.type==='spell'?'spell':'read',known,now);if(prev)e.updated=Math.max(now,prev.updated+1);if(e.updated<e.at)e.updated=e.at;skillSet(id,e);}
-function skillQuizUndo(l){if(!l.skillEventId)return;var current=(S.skillEvents||{})[l.skillEventId];if(!current)return;var e=Object.assign({},l.prevSkillEvent||current,{deleted:!l.prevSkillEvent||l.prevSkillEvent.deleted===true,updated:Math.max(ts(),current.updated+1)});skillSet(l.skillEventId,e);}
+function skillQuizRecord(w,known){var ss=S.session;if(!ss||!w||ss.mode!=='main')return;var id=quizSkillId(w),now=ts(),prev=(S.skillEvents||{})[id],e=skillEvent(wordKey(w),ss.type==='spell'?'spell':'read',known,now);if(prev)e.updated=Math.max(now,prev.updated+1);if(e.updated<e.at)e.updated=e.at;skillSet(id,e);}
+function skillQuizUndo(l){if(!l.skillEventId||l.mode!=='main')return;var current=(S.skillEvents||{})[l.skillEventId];if(!current)return;var e=Object.assign({},l.prevSkillEvent||current,{deleted:!l.prevSkillEvent||l.prevSkillEvent.deleted===true,updated:Math.max(ts(),current.updated+1)});skillSet(l.skillEventId,e);}
 function hearingPool(){
   return ALL.filter(function(w){return (S.level==='both'||String(w.l)===String(S.level)||(w.exam&&w.exam.levels.indexOf(Number(S.level))>=0));});
 }
@@ -2892,7 +2894,7 @@ function weeklyEvidence(events,now){
  modes.forEach(function(m){all[m]={n:0,ok:0};});
  for(var i=6;i>=0;i--){var d=new Date(now);d.setHours(0,0,0,0);d.setDate(d.getDate()-i);var row={date:dateKeyLocal(d.getTime()),modes:{}};modes.forEach(function(m){row.modes[m]={n:0,ok:0};});days.push(row);}
  var map=new Map(days.map(function(d){return [d.date,d];}));
- Object.values(events||{}).forEach(function(e){if(!e||e.deleted||!modes.includes(e.mode)||!Number.isFinite(e.at)||e.at>now||typeof e.ok!=='boolean')return;var d=map.get(dateKeyLocal(e.at));if(!d)return;d.modes[e.mode].n++;all[e.mode].n++;if(e.ok){d.modes[e.mode].ok++;all[e.mode].ok++;}});
+ Object.entries(events||{}).forEach(function(pair){var e=pair[1];if(!isAbilityEvidence(pair[0],e)||!modes.includes(e.mode)||!Number.isFinite(e.at)||e.at>now||typeof e.ok!=='boolean')return;var d=map.get(dateKeyLocal(e.at));if(!d)return;d.modes[e.mode].n++;all[e.mode].n++;if(e.ok){d.modes[e.mode].ok++;all[e.mode].ok++;}});
  return {days:days,all:all};
 }
 function weakEvidence(all,min){return ['recognition','listen','spell','dictation','context','passage'].filter(function(m){return all[m]&&all[m].n>=min;}).sort(function(a,b){return all[a].ok/all[a].n-all[b].ok/all[b].n||all[b].n-all[a].n;})[0]||'';}
@@ -2911,7 +2913,7 @@ var modeActions={recognition:"App.openObjective('recognition')",listen:"App.star
 function scoreText(x){return x&&x.n?Math.round(x.ok/x.n*100)+'%':'未测';}
 function renderDiagnostic(){
  var el=document.getElementById('diagnosticBody');if(!el)return;var w=weeklyEvidence(S.skillEvents,ts()),weak=weakEvidence(w.all,5);
- el.innerHTML='<p class="daily-note">近7个本地自然日 · 实际作答次数（含复练）。未测不记0分；自评与客观测试分开，写作/翻译暂无客观能力评分。</p><div class="diag-summary">'+Object.keys(modeLabels).map(function(m){var x=w.all[m];return '<div class="diag-item"><span>'+modeLabels[m]+'</span><b>'+scoreText(x)+'</b><small>'+x.ok+'/'+x.n+' 次'+(x.n>0&&x.n<5?' · 样本少':'')+'</small></div>';}).join('')+'</div><p class="daily-note">'+(weak?'优先强化：'+modeLabels[weak]+'（本期样本至少5次，观察正确率，不等于官方分数）':'客观专项样本尚不足5次，建议先完成专项测试。')+'</p>'+(weak?'<button class="btn btn-primary wide" onclick="'+modeActions[weak]+'">练习当前薄弱项</button>':'<button class="btn btn-primary wide" onclick="App.openObjective(\'recognition\')">开始客观辨义测试</button>')+'<h3>近七天学习效果</h3><p class="daily-note">每格为答对/作答次数，— 表示无记录。</p><div class="diag-scroll"><table class="diag-table"><thead><tr><th>日期</th>'+Object.keys(modeLabels).map(function(m){return '<th>'+modeLabels[m]+'</th>';}).join('')+'</tr></thead><tbody>'+w.days.map(function(d){return '<tr><th>'+d.date.slice(5)+'</th>'+Object.keys(modeLabels).map(function(m){var x=d.modes[m];return '<td>'+(x.n?x.ok+'/'+x.n:'—')+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div><h3>专项正确率趋势</h3><label for="trendMode">选择能力</label><select id="trendMode" onchange="App.renderTrend(this.value)">'+Object.keys(modeLabels).map(function(m){return '<option value="'+m+'">'+modeLabels[m]+'</option>';}).join('')+'</select><div id="trendBody"></div>';
+ el.innerHTML='<p class="daily-note">近7个本地自然日 · 主轮首次作答与独立专项测试（不含同批再认练习）。未测不记0分；自评与客观测试分开，写作/翻译暂无客观能力评分。</p><div class="diag-summary">'+Object.keys(modeLabels).map(function(m){var x=w.all[m];return '<div class="diag-item"><span>'+modeLabels[m]+'</span><b>'+scoreText(x)+'</b><small>'+x.ok+'/'+x.n+' 次'+(x.n>0&&x.n<5?' · 样本少':'')+'</small></div>';}).join('')+'</div><p class="daily-note">'+(weak?'优先强化：'+modeLabels[weak]+'（本期样本至少5次，观察正确率，不等于官方分数）':'客观专项样本尚不足5次，建议先完成专项测试。')+'</p>'+(weak?'<button class="btn btn-primary wide" onclick="'+modeActions[weak]+'">练习当前薄弱项</button>':'<button class="btn btn-primary wide" onclick="App.openObjective(\'recognition\')">开始客观辨义测试</button>')+'<h3>近七天学习效果</h3><p class="daily-note">每格为答对/作答次数，— 表示无记录。</p><div class="diag-scroll"><table class="diag-table"><thead><tr><th>日期</th>'+Object.keys(modeLabels).map(function(m){return '<th>'+modeLabels[m]+'</th>';}).join('')+'</tr></thead><tbody>'+w.days.map(function(d){return '<tr><th>'+d.date.slice(5)+'</th>'+Object.keys(modeLabels).map(function(m){var x=d.modes[m];return '<td>'+(x.n?x.ok+'/'+x.n:'—')+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div><h3>专项正确率趋势</h3><label for="trendMode">选择能力</label><select id="trendMode" onchange="App.renderTrend(this.value)">'+Object.keys(modeLabels).map(function(m){return '<option value="'+m+'">'+modeLabels[m]+'</option>';}).join('')+'</select><div id="trendBody"></div>';
  renderTrend('recognition');
 }
 function renderTrend(mode){
@@ -2976,7 +2978,7 @@ function renderStudyPrefs(){var p=prefs(),el=document.getElementById('studyPrefs
 function appendDailyGoal(){
  var el=document.getElementById('dailyGoal'),p=prefs(),w=weeklyEvidence(S.skillEvents,ts()),d=w.days[6],n=Object.values(d.modes).reduce(function(v,x){return v+x.n;},0);
  if(!el)return;var dateText='';if(p.examDate){var dt=new Date(p.examDate+'T00:00:00'),todayStart=new Date();todayStart.setHours(0,0,0,0);var days=Math.round((dt-todayStart)/86400000);if(Number.isFinite(days))dateText=days>=0?' · 距自设考试日 '+days+' 天':' · 自设考试日期已过';}
- el.innerHTML='<div class="goal-row"><b>今日实答 '+n+' / '+p.goal+'</b><span>'+Math.round(n/p.goal*100)+'%</span></div><div class="goal-track"><i style="width:'+Math.min(100,n/p.goal*100)+'%"></i></div><p class="daily-note">含认识自评与各专项作答'+dateText+' · <button class="link-btn" onclick="App.go(\'settings\')">调整目标</button></p>';
+ el.innerHTML='<div class="goal-row"><b>今日实答 '+n+' / '+p.goal+'</b><span>'+Math.round(n/p.goal*100)+'%</span></div><div class="goal-track"><i style="width:'+Math.min(100,n/p.goal*100)+'%"></i></div><p class="daily-note">仅计主轮作答与独立专项测试，不含同批再认练习'+dateText+' · <button class="link-btn" onclick="App.go(\'settings\')">调整目标</button></p>';
 }
 var timedCues=[],timedCurrent=-1,timedHidden=true;
 function initTimedCaptions(){timedCues=[];timedCurrent=-1;timedHidden=true;var el=document.getElementById('timedCaptionPanel');if(!el)return;el.innerHTML='<h3>时间轴精听</h3><p class="daily-note">导入与录音匹配的 SRT / VTT；自动按已有时间戳定位、高亮和循环。纯文本不会自动生成时间戳。</p><input type="file" accept=".srt,.vtt,text/plain" onchange="App.loadTimedCaptions(this)"><div class="listen-actions"><button class="btn btn-ghost" onclick="App.toggleTimedText()">显示/隐藏字幕</button><button class="btn btn-ghost" onclick="App.shiftCue(-1)">上一句</button><button class="btn btn-ghost" onclick="App.shiftCue(1)">下一句</button></div><div id="activeCue" role="status"></div><div id="cueList"></div>';}
