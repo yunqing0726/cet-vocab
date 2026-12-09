@@ -509,3 +509,5 @@ svg{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:1.7;st
 html{background:var(--paper)}.topbar,.bottom-nav,.fixed-bottom{background:var(--paper)}.bottom-nav button{color:var(--ink-soft)}.bottom-nav button.on{color:var(--jade)}
 @media(min-width:900px){.fixed-bottom{max-width:860px}}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--jade);outline-offset:3px}
+
+#privateServicePanel label{display:block;margin:8px 0}#privateServicePanel .practice-inline{display:block;width:100%;margin:6px 0}#offlinePanel{border-top:1px solid var(--rule);margin-top:16px;padding-top:12px}#alignStatus,#essayAIStatus,#translationAIStatus,#auditChosen{white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0}
