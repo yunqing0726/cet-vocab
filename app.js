@@ -41,7 +41,7 @@ var S = {
   lastResult: null,      // 上一套结算
   trans: {wrong:{}, learned:{}},   // 翻译词块的独立记忆记录（与两本错题本分开）
   essayFav: {},          // 收藏的作文 id
-  skillEvents:{},
+  skillEvents:{},practiceRecords:{},
   examVocab: [], examVersion: '', privateExamVocab:[],privateExamVersion:'',manualExamVocab:[],retainedExamVocab:[],examSyncHistory:[],examUndoVersions:{}
 };
 
@@ -311,6 +311,8 @@ function fsrsUpdate(x,known,days){
 /* ---------- 视图 ---------- */
 function go(v){
   if(v!=='listen')stopHearing();
+  if(v!=='writing')stopWorkClock();
+  if(v!=='audio'&&mediaURL)closeMedia();
   document.querySelectorAll('.view').forEach(function(el){ el.classList.remove('active'); });
   var el=document.getElementById('view-'+v); if(el) el.classList.add('active');
   document.querySelectorAll('.bottom-nav button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-nav')===v); });
@@ -327,6 +329,10 @@ function go(v){
   if(v==='transquiz') showTrans();
   if(v==='listen')renderListenHome();
   if(v==='privateimport')renderPrivateImport();
+  if(v==='vocabcenter')vocabCenter();
+  if(v==='reading')readingHome();
+  if(v==='writing')writingHome();
+  if(v==='audio')audioCenter();
   window.scrollTo(0,0);
 }
 function toast(msg){
@@ -2056,7 +2062,7 @@ function snapshotPayload(){
     theta:S.theta, thetaN:S.thetaN, adaptiveLog:S.adaptiveLog,
     adaptiveSeen:S.adaptiveSeen, learned:S.learned,
     batchCursor:S.batchCursor, batchNo:S.batchNo, lastResult:S.lastResult,
-    skillEvents:S.skillEvents,
+    skillEvents:S.skillEvents,practiceRecords:S.practiceRecords,
     examVocab:S.examVocab, examVersion:S.examVersion,privateExamVocab:S.privateExamVocab,privateExamVersion:S.privateExamVersion,manualExamVocab:S.manualExamVocab,retainedExamVocab:S.retainedExamVocab,examUndoVersions:S.examUndoVersions
   };
 }
@@ -2200,12 +2206,14 @@ function normalizeBackup(o){
   if(typeof o.privateExamVersion==='string')out.privateExamVersion=o.privateExamVersion;
   if(o.examUndoVersions&&typeof o.examUndoVersions==='object')out.examUndoVersions=o.examUndoVersions;
   if(o.skillEvents&&typeof o.skillEvents==='object')out.skillEvents=normalizeSkills(o.skillEvents);
+  if(o.practiceRecords&&typeof o.practiceRecords==='object')out.practiceRecords=cleanPractice(o.practiceRecords);
   return out;
 }
 /* 把归一化后的备份并进当前状态：词条级合并，不丢当前进度 */
 function mergeBackup(inc){
   var added={mastered:0, wrong:0, tooEasy:0, daily:0};
   S.skillEvents=mergeSkills(S.skillEvents,inc.skillEvents);
+  S.practiceRecords=mergePractice(S.practiceRecords,inc.practiceRecords);
   if(inc.mastered) Object.keys(inc.mastered).forEach(function(k){
     if(!S.mastered[k]){ S.mastered[k]=inc.mastered[k]; added.mastered++; }
     else if((inc.mastered[k].n||0)>(S.mastered[k].n||0)) S.mastered[k].n=inc.mastered[k].n;
@@ -2351,7 +2359,7 @@ function blankState(){
     placePool:[],placeAsked:{},placeIdx:0,placeCorrect:0,placeAnswers:[],
     theta:0,thetaN:0,thetaSeq:0,adaptiveLog:[],adaptiveSeen:{},learned:{},
     batchCursor:0,batchNo:0,lastResult:null,
-    trans:{wrong:{},learned:{}}, essayFav:{}, skillEvents:{}, examVocab:[], examVersion:'',privateExamVocab:[],privateExamVersion:'',manualExamVocab:[],retainedExamVocab:[],examSyncHistory:[],examUndoVersions:{}};
+    trans:{wrong:{},learned:{}}, essayFav:{}, skillEvents:{}, practiceRecords:{}, examVocab:[], examVersion:'',privateExamVocab:[],privateExamVersion:'',manualExamVocab:[],retainedExamVocab:[],examSyncHistory:[],examUndoVersions:{}};
 }
 /* 清空数据：两步确认。第一步系统弹窗，第二步要把按钮再按一次，
    这样误触/连点都不会直接清空（连点两次同位置的间隔太短，会被冷却挡住）。 */
@@ -2656,7 +2664,7 @@ function renderListenHome(){
   var c=hearingCounts(),idx=skillIndex(),now=ts(),pool=hearingPool(),rows=[];
   ['listen','dictation'].forEach(function(mode){pool.forEach(function(w){var r=idx[mode][wordKey(w)];if(r&&r.misses>0)rows.push({w:w,r:r,mode:mode});});});
   rows.sort(function(a,b){return a.r.due-b.r.due;});
-  el.innerHTML='<div class="daily-metrics"><div><b>'+c.tested+'</b><span>已测词</span></div><div><b>'+c.due+'</b><span>到期</span></div><div><b>'+c.wrong+'</b><span>曾听错</span></div></div><p class="daily-note">听觉记录与阅读错题分开。优先训练到期及读得懂但尚未听测的词。</p><div class="listen-actions"><button class="btn btn-primary" onclick="App.startHearing(\'listen\',false)">听音辨义 · 10题</button><button class="btn btn-ghost" onclick="App.startHearing(\'dictation\',false)">听音拼写 · 10题</button></div><div class="listen-actions"><button class="btn btn-ghost" onclick="App.startHearing(\'listen\',true)">复习辨义错词</button><button class="btn btn-ghost" onclick="App.startHearing(\'dictation\',true)">复习听写错词</button></div><h3 class="sec-title">听力错题本</h3><p class="daily-note">按到期时间排序，保留历史听错记录。未到期错词可主动重练。</p>'+(rows.length?rows.slice(0,100).map(function(o){return '<div class="wrong-item"><div><b>'+esc(o.w.w)+'</b><div class="wi-meta">'+(o.mode==='listen'?'听音辨义':'听音拼写')+' · 错 '+o.r.misses+' 次 · '+skillScore(o.r,now)+'% · '+(o.r.due<=now?'待复习':new Date(o.r.due).toLocaleString())+'</div></div></div>';}).join(''):'<p class="daily-note">还没有听错记录。</p>')+(rows.length>100?'<p class="daily-note">仅显示最早到期的100条，训练仍使用完整词池。</p>':'');
+  el.innerHTML='<div class="daily-metrics"><div><b>'+c.tested+'</b><span>已测词</span></div><div><b>'+c.due+'</b><span>到期</span></div><div><b>'+c.wrong+'</b><span>曾听错</span></div></div><p class="daily-note">听觉记录与阅读错题分开。优先训练到期及读得懂但尚未听测的词。</p><div class="listen-actions"><button class="btn btn-primary" onclick="App.startHearing(\'listen\',false)">听音辨义 · 10题</button><button class="btn btn-ghost" onclick="App.startHearing(\'dictation\',false)">听音拼写 · 10题</button></div><div class="listen-actions"><button class="btn btn-ghost" onclick="App.startHearing(\'listen\',true)">复习辨义错词</button><button class="btn btn-ghost" onclick="App.startHearing(\'dictation\',true)">复习听写错词</button></div><button class="center-row" onclick="App.go(\'audio\')"><b>真题音频精听</b><span>本地音频 · A-B循环 · 听写</span></button><h3 class="sec-title">听力错题本</h3><p class="daily-note">按到期时间排序，保留历史听错记录。未到期错词可主动重练。</p>'+(rows.length?rows.slice(0,100).map(function(o){return '<div class="wrong-item"><div><b>'+esc(o.w.w)+'</b><div class="wi-meta">'+(o.mode==='listen'?'听音辨义':'听音拼写')+' · 错 '+o.r.misses+' 次 · '+skillScore(o.r,now)+'% · '+(o.r.due<=now?'待复习':new Date(o.r.due).toLocaleString())+'</div></div></div>';}).join(''):'<p class="daily-note">还没有听错记录。</p>')+(rows.length>100?'<p class="daily-note">仅显示最早到期的100条，训练仍使用完整词池。</p>':'');
 }
 function hearingGloss(w){return (w.m||[]).filter(function(m){return m&&m.t&&m.t!=='待补充释义';}).slice(0,2).map(function(m){return (m.p?m.p+' ':'')+m.t;}).join('；');}
 function hearingChoices(w){
@@ -2752,9 +2760,91 @@ function confirmPrivate(){
   try{var r=prepareExamSync(S,EXAM_BASE,{schema:1,entries:privatePreview.entries},ts(),'manual');if(r.changed)persistExam(r.state);privatePreview=null;box.textContent='导入完成：新增待复习 '+(r.added||0)+'，已掌握/太简单跳过 '+(r.skipped||0)+'。未上传任何个人词汇。可在设置中撤销最近一次更新。';}catch(e){box.textContent='导入失败，未确认保存：'+e.message;}
 }
 
+
+function countEssay(s){return (String(s||'').match(/[A-Za-z]+(?:['’\-][A-Za-z]+)*|\d+(?:\.\d+)?/g)||[]).length;}
+function inspectEssay(s){
+ s=String(s||'').trim();var words=countEssay(s),paragraphs=s?s.split(/\n+/).filter(function(v){return v.trim();}).length:0,flags=[];
+ if(words<120||words>180)flags.push(words<120?'字数不足120':'字数超过180');
+ if(paragraphs<3)flags.push('检查引入、主体和结尾是否完整；段数只是提示。');
+ if(/\bi\b/.test(s))flags.push('第一人称代词 I 应大写。');
+ var repeat=s.match(/\b([A-Za-z]+)\s+\1\b/gi)||[];if(repeat.length)flags.push('疑似重复词：'+repeat.slice(0,5).join('；'));
+ if(s.split(/[.!?]+/).some(function(v){return countEssay(v)>35;}))flags.push('有超过35词的长句，检查语法结构。');
+ if(s&&!/[.!?]["'”’)]?$/.test(s))flags.push('检查句末标点。');
+ return {words:words,paragraphs:paragraphs,flags:flags};
+}
+function parseReading(raw){
+ var o=JSON.parse(raw);if(!o||typeof o.title!=='string'||!Array.isArray(o.paragraphs)||!o.paragraphs.length||o.paragraphs.length>100||!Array.isArray(o.questions)||o.questions.length>100)throw Error('题库格式错误');
+ var p=o.paragraphs.map(function(v){if(typeof v==='string')v={en:v,zh:''};if(!v||typeof v.en!=='string'||!v.en.trim()||v.en.length>20000||typeof(v.zh||'')!=='string')throw Error('段落无效');return {en:v.en,zh:v.zh||''};});
+ var q=o.questions.map(function(v){if(!v||typeof v.stem!=='string'||!Array.isArray(v.options)||v.options.length!==4||v.options.some(function(x){return typeof x!=='string'||!x.trim();})||!Number.isInteger(v.answer)||v.answer<0||v.answer>3||!Number.isInteger(v.paragraph)||v.paragraph<1||v.paragraph>p.length)throw Error('选项、答案或段号无效');return {stem:v.stem,options:v.options,answer:v.answer,paragraph:v.paragraph,evidence:typeof v.evidence==='string'&&p[v.paragraph-1].en.includes(v.evidence)?v.evidence:'',explanation:typeof v.explanation==='string'?v.explanation:''};});
+ return {title:o.title.slice(0,300),source:typeof o.source==='string'?o.source.slice(0,300):'本地导入，未独立核验',paragraphs:p,questions:q};
+}
+function cleanPractice(o){
+ var r=Object.create(null);if(!o||typeof o!=='object'||Array.isArray(o))return r;
+ Object.keys(o).filter(function(k){return /^[A-Za-z0-9_-]{1,100}$/.test(k);}).slice(0,2000).forEach(function(k){var x=o[k];if(!x||['writing','reading'].indexOf(x.kind)<0||typeof x.title!=='string'||typeof x.text!=='string'||x.text.length>100000||!Number.isFinite(x.updated))return;r[k]={kind:x.kind,title:x.title.slice(0,500),text:x.text,updated:x.updated,started:Number(x.started)||0,finished:Number(x.finished)||0,notes:typeof x.notes==='string'?x.notes.slice(0,30000):'',revisions:Array.isArray(x.revisions)?x.revisions.filter(function(v){return v&&typeof v.text==='string'&&v.text.length<=100000&&Number.isFinite(v.at);}).slice(-20).map(function(v){return {text:v.text,at:v.at};}):[]};});return r;
+}
+function mergePractice(a,b){
+ var out=cleanPractice(a),inc=cleanPractice(b);Object.keys(inc).forEach(function(k){var x=inc[k],old=out[k];if(!old){out[k]=x;return;}if(JSON.stringify(x)===JSON.stringify(old))return;var n=x.updated>old.updated?x:old,prev=n===x?old:x,his=old.revisions.concat(x.revisions);if(prev.text!==n.text&&prev.text)his.push({text:prev.text,at:prev.updated});var seen=new Set();out[k]=Object.assign({},n,{revisions:his.filter(function(v){var id=v.at+'|'+v.text;if(seen.has(id))return false;seen.add(id);return true;}).sort(function(x,y){return x.at-y.at;}).slice(-20)});});return out;
+}
+
+
+/* Four training centers */
+var workId='',workList=[],workClock=null,readData=null,readAnswers={},readId='',readList=[],mediaURL='',loopOn=false,loopA=0,loopB=0;
+var prompts=[
+ ['AI and university learning','Should university students use AI tools to assist learning? Explain your view and give practical suggestions.','观点—两个理由—具体建议。'],
+ ['Effective study habits','Discuss why effective study habits matter at university and how students can develop them.','重要性—具体例子—行动建议。'],
+ ['Exercise and well-being','Explain how regular exercise benefits university students and how they can make time for it.','身体与心理益处—时间安排。'],
+ ['Communication skills','Discuss the importance of communication skills and ways to improve them.','观点—原因—例证—总结。']
+];
+var readingSample={title:'Small habits and effective learning',source:'原创练习（非真题）',paragraphs:[
+ {en:'Many students spend hours reading their notes, yet they may struggle to recall the material without looking at the page. Familiarity with a text is not the same as the ability to retrieve information.',zh:'许多学生花数小时阅读笔记，却可能在不看书时难以回忆内容。熟悉文本并不等于能够提取信息。'},
+ {en:'A practical alternative is to close the book and explain the main idea in one’s own words. Checking the answer afterward reveals gaps in understanding.',zh:'一种实用的替代方法是合上书，用自己的话解释主要观点。随后核对答案可以发现理解中的缺口。'},
+ {en:'The goal is not to replace all reading with testing. A balanced routine combines initial learning with later practice.',zh:'目标并不是用测试替代所有阅读。均衡的学习安排将初次学习与后续练习结合起来。'}
+],questions:[
+ {stem:'What problem is described in the first paragraph?',options:['Students never read notes.','Familiarity may not lead to successful recall.','Students have too little time.','Reading always improves memory.'],answer:1,paragraph:1,evidence:'Familiarity with a text is not the same as the ability to retrieve information.',explanation:'B 对应熟悉与提取的区别；A、D绝对化，C未提及。'},
+ {stem:'What does checking the answer help students do?',options:['Avoid new material.','Read faster.','Discover gaps in understanding.','Avoid further practice.'],answer:2,paragraph:2,evidence:'Checking the answer afterward reveals gaps in understanding.',explanation:'C 对应 reveals gaps；其他选项没有依据。'},
+ {stem:'What approach does the author recommend?',options:['Combine learning with later practice.','Replace reading with testing.','Study only once.','Ignore understanding.'],answer:0,paragraph:3,evidence:'A balanced routine combines initial learning with later practice.',explanation:'A 同义转述原文；B 与原文相反，C、D 无依据。'}
+]};
+function putPractice(id,r){var all=Object.assign(Object.create(null),S.practiceRecords||{});all[id]=Object.assign({},r,{updated:ts()});var next=Object.assign({},S,{practiceRecords:all});try{localStorage.setItem(LS,JSON.stringify(next));S=next;return true;}catch(e){toast('保存失败，请保留当前文字');return false;}}
+function getPractice(id){return (S.practiceRecords||{})[id];}
+function listPractice(kind){return Object.keys(S.practiceRecords||{}).filter(function(k){return getPractice(k).kind===kind;}).sort(function(a,b){return getPractice(b).updated-getPractice(a).updated;});}
+function centerRow(title,sub,call){return '<button class="center-row" onclick="'+call+'"><b>'+esc(title)+'</b><span>'+esc(sub)+'</span></button>';}
+function vocabCenter(){var el=document.getElementById('vocabCenterBody');if(!el)return;el.innerHTML='<p class="daily-note">听读写独立记录；优先到期词和真题词。</p><div class="daily-metrics"><div><b>'+wrongDue().length+'</b><span>词汇到期</span></div><div><b>'+examTrainingPool().length+'</b><span>真题标记</span></div><div><b>'+hearingCounts().due+'</b><span>听力到期</span></div></div>'+[['自适应词汇','看词辨义',"App.startQuiz('normal')"],['看义拼写','拼写专项',"App.startQuiz('spell')"],['真题词汇强化','基于已有真题标记',"App.startExamTraining()"],['词汇错题','间隔复习',"App.go('wrongbook')"],['听力薄弱词','独立听觉复习',"App.startHearing('listen',true)"],['私人错题导入','文本 / TSV / JSON',"App.go('privateimport')"]].map(function(x){return centerRow(x[0],x[1],x[2]);}).join('');}
+function stopWorkClock(){if(workClock!==null){clearInterval(workClock);workClock=null;}}
+function writingHome(){stopWorkClock();workId='';workList=listPractice('writing');document.getElementById('writingBody').innerHTML='<p class="daily-note">先写，再检查，再重写。每两三天做一次30分钟训练。</p>'+prompts.map(function(p,i){return centerRow(p[0],'原创作文训练 · 120—180词','App.newWriting('+i+')');}).join('')+centerRow('自定义作文题','粘贴自己的题目','App.newWriting(-1)')+'<h3 class="sec-title">我的草稿与订正</h3>'+workList.map(function(k,i){var r=getPractice(k);return centerRow(r.title,countEssay(r.text)+' 词 · '+(r.finished?'已提交':'草稿')+' · '+r.revisions.length+' 个版本','App.resumeWriting('+i+')');}).join('');}
+function newWriting(i){var p=prompts[i],title=p?p[0]:prompt('输入英文作文题干');if(!title||!title.trim())return;var id='w-'+skillId();if(putPractice(id,{kind:'writing',title:title.slice(0,500),text:'',notes:'',started:0,finished:0,revisions:[]})){workId=id;showWriting();}}
+function resumeWriting(i){if(!workList[i]||!getPractice(workList[i]))return;workId=workList[i];showWriting();}
+function showWriting(){stopWorkClock();var r=getPractice(workId);if(!r)return;var p=prompts.find(function(x){return x[0]===r.title;});document.getElementById('writingBody').innerHTML='<button class="link-btn" onclick="App.go(\'writing\')">返回列表</button><h3>'+esc(r.title)+'</h3><p>'+esc(p?p[1]:r.title)+'</p><p class="daily-note">120—180词 · '+(p?'原创训练':'自定义题目')+'</p><div class="daily-metrics"><div><b id="workTime">30:00</b><span>剩余时间</span></div><div><b id="workCount">'+countEssay(r.text)+'</b><span>英文词数</span></div><div><b>'+r.revisions.length+'</b><span>历史版本</span></div></div><button id="workStart" class="btn btn-ghost wide" onclick="App.beginWriting()" '+(r.started?'disabled':'')+'>开始30分钟计时</button><details><summary>构思提示</summary><p>'+esc(p?p[2]:'明确观点、解释原因、给出例子并总结。')+'</p></details><label for="workText">作文正文</label><textarea id="workText" class="practice-text" rows="12" maxlength="20000" oninput="App.saveWriting()" lang="en" spellcheck="false">'+esc(r.text)+'</textarea><label for="workNotes">批改反馈 / 订正笔记</label><textarea id="workNotes" class="practice-text" rows="4" maxlength="30000" oninput="App.saveWriting()">'+esc(r.notes)+'</textarea><p id="workStatus" role="status">草稿保存在本机</p><div class="listen-actions"><button class="btn btn-primary" onclick="App.finishWriting(true)">提交与基础检查</button><button class="btn btn-ghost" onclick="App.finishWriting(false)">保存订正版本</button></div><div id="workFeedback"></div><button class="btn btn-ghost wide" onclick="App.copyWriting()">复制作文与批改要求</button><h3 class="sec-title">历史版本</h3>'+r.revisions.map(function(v){return '<details><summary>'+esc(new Date(v.at).toLocaleString())+' · '+countEssay(v.text)+'词</summary><p class="preserve">'+esc(v.text)+'</p></details>';}).join('');tickWriting();workClock=setInterval(tickWriting,1000);if(r.finished)writingFeedback(r.text);}
+function beginWriting(){var r=getPractice(workId);if(r&&!r.started&&putPractice(workId,Object.assign({},r,{started:ts()}))){document.getElementById('workStart').disabled=true;tickWriting();}}
+function tickWriting(){var r=getPractice(workId),el=document.getElementById('workTime');if(!r||!el)return;var sec=r.started?Math.max(0,1800-Math.floor(((r.finished||ts())-r.started)/1000)):1800;el.textContent=sec?String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0'):'时间到';}
+function saveWriting(){var r=getPractice(workId),t=document.getElementById('workText'),n=document.getElementById('workNotes');if(!r||!t)return false;document.getElementById('workCount').textContent=countEssay(t.value);var ok=putPractice(workId,Object.assign({},r,{text:t.value,notes:n.value}));document.getElementById('workStatus').textContent=ok?'已保存到本机':'保存失败，请保留正文';return ok;}
+function writingFeedback(t){var d=inspectEssay(t);document.getElementById('workFeedback').innerHTML='<div class="skill-mini"><h3>基础检查 · 非AI评分</h3><p>'+d.words+' 词 / '+d.paragraphs+' 段</p>'+(d.flags.length?d.flags.map(function(v){return '<p>· '+esc(v)+'</p>';}).join(''):'<p>未发现上述基础问题，不代表语法或内容完全正确。</p>')+'<h4>人工订正清单</h4>'+['是否切题？','理由是否有具体例证？','检查时态、主谓一致、冠词和单复数。','结尾是否回应观点？'].map(function(v){return '<label class="check-line"><input type="checkbox"> '+v+'</label>';}).join('')+'</div>';}
+function finishWriting(submit){if(!saveWriting())return;var r=getPractice(workId);if(!r.text.trim()){toast('请先写作文');return;}var rev=r.revisions.slice();if(!rev.length||rev[rev.length-1].text!==r.text)rev.push({text:r.text,at:ts()});if(putPractice(workId,Object.assign({},r,{finished:submit?(r.finished||ts()):r.finished,revisions:rev.slice(-20)}))){showWriting();writingFeedback(r.text);}}
+function copyLocalText(s){if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(s).then(function(){toast('已复制');},function(){prompt('复制内容',s);});else prompt('复制内容',s);}
+function copyWriting(){var r=getPractice(workId);if(!r)return;var p=prompts.find(function(x){return x[0]===r.title;});copyLocalText('请按四级作文要求逐句批改，指出语法、表达和逻辑问题，解释修改理由，给出120—180词参考改写和可迁移句型。非官方评分需注明。\\n题目：'+(p?p[1]:r.title)+'\\n作文：\\n'+r.text);}
+function readingHome(){readData=null;readId='';readAnswers={};readList=listPractice('reading');document.getElementById('readingBody').innerHTML='<p class="daily-note">做题后查看段落定位、原文依据、译文及选项分析。</p>'+centerRow('Small habits','原创精读 · 3道题（非真题）','App.sampleReading()')+'<details><summary>导入阅读真题</summary><p>粘贴原文（每段一行）或标准 JSON；纯文本不自动生成题目、答案或翻译。</p><input type="file" accept=".txt,.json" onchange="App.readLocalFile(this,\'readInput\')"><textarea id="readInput" class="practice-text" rows="7" maxlength="100000"></textarea><button class="btn btn-primary wide" onclick="App.importReading()">导入本地阅读</button><button class="btn btn-ghost wide" onclick="App.copyReadingFormat()">复制题库JSON示例</button></details><h3>我的阅读资料</h3>'+readList.map(function(k,i){return centerRow(getPractice(k).title,'本地资料','App.resumeReading('+i+')');}).join('');}
+function readLocalFile(inp,id){var f=inp.files&&inp.files[0];if(!f||f.size>100000){toast('请选择100KB以内的文本');return;}var r=new FileReader();r.onload=function(){var e=document.getElementById(id);if(e)e.value=String(r.result||'');};r.onerror=function(){toast('读取失败');};r.readAsText(f);}
+function copyReadingFormat(){copyLocalText(JSON.stringify(readingSample,null,2));}
+function importReading(){var raw=document.getElementById('readInput').value.trim();if(!raw)return;try{var d=raw[0]==='{'?parseReading(raw):parseReading(JSON.stringify({title:prompt('资料名称','本地阅读')||'本地阅读',paragraphs:raw.split(/\n+/).filter(function(v){return v.trim();}),questions:[]}));var id='r-'+skillId(),s=JSON.stringify(d);if(s.length>100000)throw Error('资料过长');if(putPractice(id,{kind:'reading',title:d.title,text:s,notes:'',started:ts(),finished:0,revisions:[]})){readData=d;readId=id;readAnswers={};showReading();}}catch(e){toast('导入失败：'+e.message);}}
+function sampleReading(){readId='';readData=readingSample;readAnswers={};showReading();}
+function resumeReading(i){var id=readList[i],r=getPractice(id);if(!r)return;try{readData=parseReading(r.text);readId=id;readAnswers={};try{readAnswers=JSON.parse(r.notes||'{}')||{};}catch(e){}showReading();}catch(e){toast('无法读取资料');}}
+function showReading(){var d=readData;if(!d)return;document.getElementById('readingBody').innerHTML='<button class="link-btn" onclick="App.go(\'reading\')">返回资料列表</button><h3>'+esc(d.title)+'</h3><p class="daily-note">'+esc(d.source)+'</p>'+d.paragraphs.map(function(p,i){return '<article class="reading-para"><h4>第 '+(i+1)+' 段</h4><p lang="en">'+esc(p.en)+'</p>'+(p.zh?'<details><summary>中文译文</summary><p>'+esc(p.zh)+'</p></details>':'')+'</article>';}).join('')+'<div class="listen-actions"><input id="readWord" class="practice-inline" placeholder="输入生词或短语"><button class="btn btn-ghost" onclick="App.addReadWord()">加入本机词汇</button></div>'+d.questions.map(function(q,i){var chosen=readAnswers[i],done=Number.isInteger(chosen)&&chosen>=0&&chosen<=3;return '<div class="reading-question"><b>'+(i+1)+'. '+esc(q.stem)+'</b>'+q.options.map(function(v,j){return '<button class="btn btn-ghost hearing-option" '+(done?'disabled':'')+' onclick="App.answerReading('+i+','+j+')">'+String.fromCharCode(65+j)+'. '+esc(v)+'</button>';}).join('')+(done?'<div class="skill-mini"><b>'+(chosen===q.answer?'正确':'错误')+' · 你的选择 '+String.fromCharCode(65+chosen)+' · 正确答案 '+String.fromCharCode(65+q.answer)+'</b><p>答案出处：第 '+q.paragraph+' 段</p><p lang="en">'+esc(q.evidence||d.paragraphs[q.paragraph-1].en)+'</p><p>'+esc(d.paragraphs[q.paragraph-1].zh||'未提供中文译文')+'</p><p>'+esc(q.explanation)+'</p></div>':'')+'</div>';}).join('')+(d.questions.length?'':'<p class="daily-note">未提供题目，仅供精读。</p>');}
+function answerReading(i,j){if(!readData||!readData.questions[i]||!Number.isInteger(j)||j<0||j>3||Number.isInteger(readAnswers[i]))return;readAnswers[i]=j;if(readId){var r=getPractice(readId);if(!putPractice(readId,Object.assign({},r,{notes:JSON.stringify(readAnswers)}))){delete readAnswers[i];return;}}showReading();}
+function addReadWord(){var el=document.getElementById('readWord'),word=el.value.trim();if(!word)return;try{var r=prepareExamSync(S,EXAM_BASE,{schema:1,entries:parsePrivateInput(word)},ts(),'manual');if(r.changed)persistExam(r.state);toast('新增待复习 '+(r.added||0)+' · 跳过 '+(r.skipped||0));el.value='';}catch(e){toast('导入失败：'+e.message);}}
+function closeMedia(){var p=document.getElementById('localMedia');if(p){p.pause();p.removeAttribute('src');p.load();}if(mediaURL){URL.revokeObjectURL(mediaURL);mediaURL='';}loopOn=false;}
+function audioCenter(){closeMedia();document.getElementById('audioCenterBody').innerHTML='<p class="daily-note">选择合法取得的录音；在本机播放，不上传。字幕需要自行粘贴，暂不自动对齐。离开页面后需重新选音频和原文。</p><input type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg" onchange="App.loadMedia(this)"><p id="mediaName" role="status">尚未选择录音</p><audio id="localMedia" controls preload="metadata" style="width:100%" ontimeupdate="App.mediaTick()" onerror="App.mediaError()"></audio><label>语速 <select onchange="App.mediaRate(this.value)"><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option></select></label><div class="listen-actions"><button class="btn btn-ghost" onclick="App.mediaMark(\'a\')">标记A</button><button class="btn btn-ghost" onclick="App.mediaMark(\'b\')">标记B</button></div><p id="mediaMarks">A — / B —</p><button id="mediaLoop" class="btn btn-primary wide" onclick="App.mediaLoop()">开启A-B循环</button><label>原文（手动粘贴）</label><textarea id="mediaTranscript" class="practice-text" rows="6"></textarea><button class="btn btn-ghost wide" onclick="App.mediaTranscript()">查看分句原文</button><div id="mediaLines"></div><label>听写笔记</label><textarea id="mediaDictation" class="practice-text" rows="6"></textarea><button class="btn btn-ghost wide" onclick="App.mediaCompare()">对照原文与听写</button><div id="mediaFeedback"></div>';}
+function loadMedia(inp){var f=inp.files&&inp.files[0],p=document.getElementById('localMedia');if(!f||!p)return;closeMedia();loopA=0;loopB=0;mediaURL=URL.createObjectURL(f);p.src=mediaURL;document.getElementById('mediaName').textContent=f.name;document.getElementById('mediaMarks').textContent='A — / B —';document.getElementById('mediaLoop').textContent='开启A-B循环';}
+function mediaError(){if(mediaURL)document.getElementById('mediaName').textContent='无法播放，请检查文件格式';}
+function mediaRate(v){var p=document.getElementById('localMedia');if(p&&[.75,1,1.25,1.5].indexOf(Number(v))>=0)p.playbackRate=Number(v);}
+function mediaMark(v){var p=document.getElementById('localMedia');if(!p||!mediaURL||!Number.isFinite(p.duration))return;if(v==='a')loopA=p.currentTime;else loopB=p.currentTime;loopOn=false;document.getElementById('mediaMarks').textContent='A '+loopA.toFixed(1)+'秒 / B '+loopB.toFixed(1)+'秒';document.getElementById('mediaLoop').textContent='开启A-B循环';}
+function mediaLoop(){var p=document.getElementById('localMedia');if(!p||!mediaURL||loopB<=loopA+.2||loopB>p.duration){toast('请先标记有效的A、B时间');return;}loopOn=!loopOn;document.getElementById('mediaLoop').textContent=loopOn?'关闭A-B循环':'开启A-B循环';if(loopOn){p.currentTime=loopA;var pr=p.play();if(pr&&pr.catch)pr.catch(function(){toast('请手动播放');});}}
+function mediaTick(){var p=document.getElementById('localMedia');if(loopOn&&p&&p.currentTime>=loopB)p.currentTime=loopA;}
+function mediaTranscript(){document.getElementById('mediaLines').innerHTML=document.getElementById('mediaTranscript').value.split(/\n+/).filter(function(v){return v.trim();}).map(function(v,i){return '<details><summary>第 '+(i+1)+' 行（手动定位）</summary><p>'+esc(v)+'</p></details>';}).join('');}
+function mediaCompare(){var a=document.getElementById('mediaTranscript').value,b=document.getElementById('mediaDictation').value;if(!a.trim()||!b.trim()){toast('请填写原文和听写');return;}var norm=function(s){return (s.toLowerCase().match(/[a-z]+(?:'[a-z]+)*/g)||[]).join(' ');};document.getElementById('mediaFeedback').innerHTML='<div class="skill-mini"><p>'+(norm(a)===norm(b)?'英文词序一致（忽略标点与大小写）':'文本有差异，请对照订正')+'</p><h4>原文</h4><p class="preserve">'+esc(a)+'</p><h4>听写</h4><p class="preserve">'+esc(b)+'</p></div>';}
+
 /* ---------- 启动 ---------- */
 if(location.search.indexOf('test=1')>=0){ window.confirm=function(){return true;}; window.alert=function(){}; }
 window.App={
+  newWriting:newWriting,resumeWriting:resumeWriting,beginWriting:beginWriting,saveWriting:saveWriting,finishWriting:finishWriting,copyWriting:copyWriting,sampleReading:sampleReading,readLocalFile:readLocalFile,importReading:importReading,copyReadingFormat:copyReadingFormat,resumeReading:resumeReading,answerReading:answerReading,addReadWord:addReadWord,loadMedia:loadMedia,mediaError:mediaError,mediaRate:mediaRate,mediaMark:mediaMark,mediaLoop:mediaLoop,mediaTick:mediaTick,mediaTranscript:mediaTranscript,mediaCompare:mediaCompare,
   startToday:startToday,startExamTraining:startExamTraining,startHearing:startHearing,playHearing:playHearing,hearingAccent:hearingAccent,setHearingRate:setHearingRate,answerHearing:answerHearing,nextHearing:nextHearing,readPrivateFile:readPrivateFile,previewPrivate:previewPrivate,confirmPrivate:confirmPrivate,
   go:go, setLevel:setLevel, startQuiz:startQuiz, resumeQuiz:resumeQuiz, restartQuiz:restartQuiz,
   startCollege:startCollege, setBook:setBook, setWrongBook:setWrongBook,

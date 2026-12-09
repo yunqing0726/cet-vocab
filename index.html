@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#f6f2e9">
 <title>词频通 · 四六级词汇手册</title>
-<link rel="stylesheet" href="style.css?v=20261209listen1">
+<link rel="stylesheet" href="style.css?v=20261209centers2">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 </head>
@@ -58,58 +58,18 @@
     <div class="predict-box" id="predictBox" style="display:none"></div>
 
     <div class="section-label">专项训练</div>
-    <div class="menu-grid">
-      <button class="menu-card primary" onclick="App.startQuiz('normal')">
-        <span class="menu-ic"><svg><use href="#i-target"/></svg></span>
-        <span class="menu-name">认识测验</span>
-        <span class="menu-desc">看词辨义</span>
-        <span class="menu-edge"></span>
-      </button>
-      <button class="menu-card" onclick="App.go('listen')"><span class="menu-ic"><svg><use href="#i-sound"/></svg></span><span class="menu-name">听力训练</span><span class="menu-desc" id="listenMenuStat">听音辨义 · 听写</span></button>
-      <button class="menu-card" onclick="App.startExamTraining()"><span class="menu-ic"><svg><use href="#i-book"/></svg></span><span class="menu-name">真题词汇</span><span class="menu-desc">按真题标记强化</span></button>
-      <button class="menu-card" onclick="App.go('privateimport')"><span class="menu-ic"><svg><use href="#i-mark"/></svg></span><span class="menu-name">私人错题导入</span><span class="menu-desc">TSV / JSON · 本机</span></button>
-      <button class="menu-card" onclick="App.go('college')">
-        <span class="menu-ic"><svg><use href="#i-book"/></svg></span>
-        <span class="menu-name">大学英语</span>
-        <span class="menu-desc" id="collegeStat">教材单元</span>
-      </button>
-      <button class="menu-card" onclick="App.go('trans')">
-        <span class="menu-ic"><svg><use href="#i-trans"/></svg></span>
-        <span class="menu-name">翻译 · 作文</span>
-        <span class="menu-desc" id="transMenuStat">速记 + 范文</span>
-      </button>
-      <button class="menu-card" onclick="App.startQuiz('spell')">
-        <span class="menu-ic"><svg><use href="#i-pen"/></svg></span>
-        <span class="menu-name">拼写测试</span>
-        <span class="menu-desc">看义默写</span>
-      </button>
-      <button class="menu-card" onclick="App.go('wrongbook')">
-        <span class="menu-ic"><svg><use href="#i-mark"/></svg></span>
-        <span class="menu-name">错题本</span>
-        <span class="menu-desc" id="wrongCount">间隔复习</span>
-      </button>
-      <button class="menu-card" onclick="App.go('tooeasy')">
-        <span class="menu-ic"><svg><use href="#i-undo"/></svg></span>
-        <span class="menu-name">太简单</span>
-        <span class="menu-desc" id="tooEasyStat">已标记</span>
-      </button>
-      <button class="menu-card" onclick="App.openSearch()">
-        <span class="menu-ic"><svg><use href="#i-search"/></svg></span>
-        <span class="menu-name">搜索单词</span>
-        <span class="menu-desc">按词/释义查</span>
-      </button>
-      <button class="menu-card" onclick="App.go('print')">
-        <span class="menu-ic"><svg><use href="#i-printer"/></svg></span>
-        <span class="menu-name">导出单词书</span>
-        <span class="menu-desc">打印 / 存 PDF</span>
-      </button>
-      <button class="menu-card" onclick="App.go('dashboard')">
-        <span class="menu-ic"><svg><use href="#i-chart"/></svg></span>
-        <span class="menu-name">学习看板</span>
-        <span class="menu-desc">记录与打卡</span>
-      </button>
+    <div class="menu-grid main-training">
+      <button class="menu-card" onclick="App.go('vocabcenter')"><span class="menu-ic"><svg><use href="#i-book"/></svg></span><span class="menu-name">词汇记忆</span><span class="menu-desc">自适应选词 · 拼写</span></button>
+      <button class="menu-card" onclick="App.go('listen')"><span class="menu-ic"><svg><use href="#i-sound"/></svg></span><span class="menu-name">听力训练</span><span class="menu-desc" id="listenMenuStat">辨音 · 精听</span></button>
+      <button class="menu-card" onclick="App.go('reading')"><span class="menu-ic"><svg><use href="#i-book"/></svg></span><span class="menu-name">真题阅读</span><span class="menu-desc">精读 · 答案定位</span></button>
+      <button class="menu-card" onclick="App.go('trans')"><span class="menu-ic"><svg><use href="#i-pen"/></svg></span><span class="menu-name">翻译作文</span><span class="menu-desc" id="transMenuStat">词块 · 限时作文</span></button>
     </div>
-
+    <details class="secondary-tools"><summary>更多学习工具</summary><div class="menu-grid">
+<button class="menu-card" onclick="App.go('privateimport')"><span class="menu-name">私人错题导入</span><span class="menu-desc">文本 / TSV / JSON</span></button>
+<button class="menu-card" onclick="App.go('college')"><span class="menu-name">大学英语</span><span class="menu-desc" id="collegeStat">教材单元</span></button>
+<button class="menu-card" onclick="App.go('wrongbook')"><span class="menu-name">错题本</span><span class="menu-desc" id="wrongCount">间隔复习</span></button>
+<button class="menu-card" onclick="App.go('tooeasy')"><span class="menu-name">太简单</span><span class="menu-desc" id="tooEasyStat">已标记</span></button>
+<button class="menu-card" onclick="App.go('print')"><span class="menu-name">导出单词书</span><span class="menu-desc">打印 / PDF</span></button></div></details>
     <div class="level-bar">
       <span class="level-label">词库范围</span>
       <button class="level-chip" data-lv="4" onclick="App.setLevel(4)">四级</button>
@@ -118,6 +78,10 @@
     </div>
   </section>
 
+  <section id="view-vocabcenter" class="view"><div class="step-head"><h2 class="sec-title">词汇记忆</h2><button class="link-btn" onclick="App.go('home')">返回</button></div><div id="vocabCenterBody"></div></section>
+  <section id="view-reading" class="view"><div class="step-head"><h2 class="sec-title">真题阅读</h2><button class="link-btn" onclick="App.go('home')">返回</button></div><div id="readingBody"></div></section>
+  <section id="view-writing" class="view"><div class="step-head"><h2 class="sec-title">作文实写</h2><button class="link-btn" onclick="App.go('trans')">返回</button></div><div id="writingBody"></div></section>
+  <section id="view-audio" class="view"><div class="step-head"><h2 class="sec-title">音频精听</h2><button class="link-btn" onclick="App.go('listen')">返回</button></div><div id="audioCenterBody"></div></section>
   <section id="view-listen" class="view">
     <div class="step-head"><h2 class="sec-title">听力训练</h2><button class="link-btn" onclick="App.go('home')">返回首页</button></div>
     <div id="listenBody"></div>
@@ -296,6 +260,7 @@
       <h2 class="sec-title">翻译 · 作文</h2>
       <button class="link-btn" onclick="App.go('home')">返回</button>
     </div>
+    <button class="center-row" onclick="App.go('writing')"><b>作文实写与订正</b><span>30分钟 · 实时词数 · 草稿与修改记录</span></button>
     <div class="tt-tabs">
       <button class="tt-tab on" data-tt="trans" onclick="App.setTTab('trans')">翻译词汇速记</button>
       <button class="tt-tab" data-tt="essay" onclick="App.setTTab('essay')">作文范文</button>
@@ -314,7 +279,7 @@
     </div>
 
     <div id="ttEssay" style="display:none">
-      <p class="section-sub">20 篇四六级热点预测范文，可逐段中英对照、收藏好句。</p>
+      <p class="section-sub">旧版参考范文（部分语法及字数尚未核验）。建议先独立写作，再比较表达。</p>
       <div id="essayList" class="essay-list"></div>
       <div id="favBox" class="fav-box"></div>
     </div>
@@ -453,8 +418,7 @@
 
   <nav class="bottom-nav">
     <button onclick="App.go('home')" data-nav="home"><svg><use href="#i-home"/></svg><span>首页</span></button>
-    <button onclick="App.resumeQuiz()" data-nav="quiz"><svg><use href="#i-target"/></svg><span>测验</span></button>
-    <button onclick="App.go('listen')" data-nav="listen"><svg><use href="#i-sound"/></svg><span>听力</span></button>
+    <button onclick="App.go('vocabcenter')" data-nav="vocabcenter"><svg><use href="#i-target"/></svg><span>训练</span></button>
     <button onclick="App.go('wrongbook')" data-nav="wrongbook"><svg><use href="#i-mark"/></svg><span>错题本</span></button>
     <button onclick="App.go('dashboard')" data-nav="dashboard"><svg><use href="#i-chart"/></svg><span>看板</span></button>
   </nav>
@@ -467,6 +431,6 @@
 <script src="book_data.js?v=20261208c"></script>
 <script src="trans_data.js?v=20261208c"></script>
 <script src="essay_data.js?v=20261208c"></script>
-<script src="app.js?v=20261209listen1"></script>
+<script src="app.js?v=20261209centers2"></script>
 </body>
 </html>
