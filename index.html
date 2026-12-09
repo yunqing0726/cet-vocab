@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#f6f2e9">
 <title>词频通 · 四六级词汇手册</title>
-<link rel="stylesheet" href="style.css?v=20261208c">
+<link rel="stylesheet" href="style.css?v=20261209listen1">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 </head>
@@ -51,18 +51,13 @@
 
   <!-- 首页 -->
   <section id="view-home" class="view">
-    <div class="hero">
-      <div class="hero-kicker">大学英语四六级词汇手册</div>
-      <div class="hero-title">按考频，记单词</div>
-      <div class="hero-rule"></div>
-      <div class="hero-note">从最常用的词开始。认识就跳过，不认识就收进错题本，按遗忘曲线再见面。</div>
-    </div>
+    <div id="homePlan" class="daily-plan"></div>
 
     <div class="stat-strip" id="homeStats"></div>
 
     <div class="predict-box" id="predictBox" style="display:none"></div>
 
-    <div class="section-label">今天做什么</div>
+    <div class="section-label">专项训练</div>
     <div class="menu-grid">
       <button class="menu-card primary" onclick="App.startQuiz('normal')">
         <span class="menu-ic"><svg><use href="#i-target"/></svg></span>
@@ -70,6 +65,9 @@
         <span class="menu-desc">看词辨义</span>
         <span class="menu-edge"></span>
       </button>
+      <button class="menu-card" onclick="App.go('listen')"><span class="menu-ic"><svg><use href="#i-sound"/></svg></span><span class="menu-name">听力训练</span><span class="menu-desc" id="listenMenuStat">听音辨义 · 听写</span></button>
+      <button class="menu-card" onclick="App.startExamTraining()"><span class="menu-ic"><svg><use href="#i-book"/></svg></span><span class="menu-name">真题词汇</span><span class="menu-desc">按真题标记强化</span></button>
+      <button class="menu-card" onclick="App.go('privateimport')"><span class="menu-ic"><svg><use href="#i-mark"/></svg></span><span class="menu-name">私人错题导入</span><span class="menu-desc">TSV / JSON · 本机</span></button>
       <button class="menu-card" onclick="App.go('college')">
         <span class="menu-ic"><svg><use href="#i-book"/></svg></span>
         <span class="menu-name">大学英语</span>
@@ -120,6 +118,14 @@
     </div>
   </section>
 
+  <section id="view-listen" class="view">
+    <div class="step-head"><h2 class="sec-title">听力训练</h2><button class="link-btn" onclick="App.go('home')">返回首页</button></div>
+    <div id="listenBody"></div>
+  </section>
+  <section id="view-privateimport" class="view">
+    <div class="step-head"><h2 class="sec-title">私人错题导入</h2><button class="link-btn" onclick="App.go('home')">返回首页</button></div>
+    <div id="privateImportBody"></div>
+  </section>
   <!-- 入学测试 -->
   <section id="view-placement" class="view">
     <div class="step-head">
@@ -238,6 +244,7 @@
 
   <!-- 错题本 -->
   <section id="view-wrongbook" class="view">
+    <button class="btn btn-ghost wide" onclick="App.go('listen')">独立听力错题本</button>
     <div class="section-title">错题本</div>
     <p class="section-sub">每个词最多记一次错 · 先测全部，再对答错词打乱重测</p>
     <div class="book-bar">
@@ -447,6 +454,7 @@
   <nav class="bottom-nav">
     <button onclick="App.go('home')" data-nav="home"><svg><use href="#i-home"/></svg><span>首页</span></button>
     <button onclick="App.resumeQuiz()" data-nav="quiz"><svg><use href="#i-target"/></svg><span>测验</span></button>
+    <button onclick="App.go('listen')" data-nav="listen"><svg><use href="#i-sound"/></svg><span>听力</span></button>
     <button onclick="App.go('wrongbook')" data-nav="wrongbook"><svg><use href="#i-mark"/></svg><span>错题本</span></button>
     <button onclick="App.go('dashboard')" data-nav="dashboard"><svg><use href="#i-chart"/></svg><span>看板</span></button>
   </nav>
@@ -459,6 +467,6 @@
 <script src="book_data.js?v=20261208c"></script>
 <script src="trans_data.js?v=20261208c"></script>
 <script src="essay_data.js?v=20261208c"></script>
-<script src="app.js?v=20261208c"></script>
+<script src="app.js?v=20261209listen1"></script>
 </body>
 </html>

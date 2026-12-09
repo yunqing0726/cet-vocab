@@ -461,3 +461,33 @@ svg{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:1.7;st
 /* 教材词条：书中语境义的小注 */
 .zh-book{display:inline-block;margin-top:6px;font-size:12.5px;color:var(--ink-soft);
   background:var(--paper-2);border-left:2px solid var(--rule);padding:2px 8px;border-radius:2px}
+
+/* Focused daily study and independent listening. */
+#app{background-image:none;box-shadow:none}
+.daily-plan{padding:20px 0 16px;border-bottom:1px solid var(--rule)}
+.daily-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.daily-heading small,.daily-heading>span{font-size:12px;color:var(--ink-soft)}
+.daily-heading h2{font-size:24px;line-height:1.4;margin:4px 0 14px;font-weight:650}
+.daily-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0 16px}
+.daily-metrics>div{border-top:1px solid var(--rule);padding-top:10px;min-width:0}
+.daily-metrics b{display:block;font-family:var(--serif);font-size:26px;font-weight:600}
+.daily-metrics span,.daily-note{font-size:13px;color:var(--ink-soft);line-height:1.6}
+.daily-note{margin:10px 0 14px}
+.menu-card{box-shadow:none;min-height:100px;padding:14px}
+.menu-card .menu-name{font-size:19px;margin-top:12px}
+.listen-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.listen-actions>.btn{flex:1;min-width:132px}
+.listen-player{padding:22px 18px;min-height:0}
+.hearing-option{width:100%;display:block;text-align:left;white-space:normal;margin:8px 0;min-height:44px}
+.hearing-option:disabled{opacity:.55;cursor:not-allowed}
+.hearing-input,#privateText{width:100%;padding:12px;border:1px solid var(--rule);background:var(--paper-2);font:inherit;margin:8px 0 12px;color:var(--ink)}
+#privateFile{width:100%;margin:8px 0 16px}
+.skill-mini{padding:12px 0;margin:12px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);text-align:left}
+.skill-mini small{font-size:11px;color:var(--ink-soft);display:block}
+.skill-line{display:grid;grid-template-columns:90px 1fr 42px;gap:8px;align-items:center;font-size:13px;margin-top:8px}
+.skill-line b{text-align:right;font-size:12px;font-weight:500}
+.skill-track{height:5px;background:var(--rule);display:block;border-radius:4px;overflow:hidden}
+.skill-track i{height:100%;background:var(--jade);display:block}
+.skill-evidence{margin-left:98px}
+@media(min-width:900px){#app{max-width:860px}.view{padding-left:36px;padding-right:36px}#view-home .menu-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.bottom-nav{max-width:860px}}
+@media(prefers-reduced-motion:reduce){.view.active{animation:none}.menu-card{transition:none}}
