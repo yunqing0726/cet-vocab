@@ -2,7 +2,7 @@
    缓存版本升级：改 CACHE 名称即可触发旧缓存清理
    注意：预缓存必须用 cache:'reload' 绕过浏览器 HTTP 缓存，
    否则 GitHub Pages 的 max-age 会让新版本装进旧文件。 */
-var CACHE = 'cet-vocab-v45';
+var CACHE = 'cet-vocab-v53-protected';
 var CORE = [
   './',
   './index.html',
@@ -11,6 +11,7 @@ var CORE = [
   './app.js',
   './data.js',
   './exam_vocab.json',
+  './exam_audit.js',
   './book_data.js',
   './trans_data.js',
   './essay_data.js',
@@ -25,8 +26,9 @@ self.addEventListener('install', function(e){
       return Promise.all(CORE.map(function(u){
         // cache:'reload' 强制走网络，避免命中旧的 HTTP 缓存
         return fetch(new Request(u, { cache:'reload' })).then(function(res){
-          if(res && res.status===200) return c.put(u, res);
-        }).catch(function(){ /* 单个资源失败不阻断安装 */ });
+          if(!res||res.status!==200)throw Error('Core cache install failed: '+u);
+          return c.put(u,res);
+        });
       }));
     }).then(function(){ return self.skipWaiting(); })
   );
@@ -46,7 +48,8 @@ self.addEventListener('fetch', function(e){
   var req = e.request;
   if(req.method !== 'GET') return;
   var url = new URL(req.url);
-  if(url.origin !== self.location.origin) return;   // 外部接口(有道发音)直接放行
+  if(url.origin !== self.location.origin) return;
+  if(url.pathname.includes('/api/')||req.headers.has('Authorization'))return;   // 外部接口(有道发音)直接放行
 
   // 新鲜词汇检查只走网络，绝不回退离线缓存。
   if(url.pathname.endsWith('/exam_vocab.json')&&url.searchParams.get('fresh')==='1'){

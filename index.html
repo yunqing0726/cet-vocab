@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#f6f2e9">
 <title>词频通 · 四六级词汇手册</title>
-<link rel="stylesheet" href="style.css?v=20261208c">
+<link rel="stylesheet" href="style.css?v=20261209audit">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 </head>
@@ -51,67 +51,25 @@
 
   <!-- 首页 -->
   <section id="view-home" class="view">
-    <div class="hero">
-      <div class="hero-kicker">大学英语四六级词汇手册</div>
-      <div class="hero-title">按考频，记单词</div>
-      <div class="hero-rule"></div>
-      <div class="hero-note">从最常用的词开始。认识就跳过，不认识就收进错题本，按遗忘曲线再见面。</div>
-    </div>
+    <div id="homePlan" class="daily-plan"></div><div id="dailyGoal" class="daily-plan"></div>
 
     <div class="stat-strip" id="homeStats"></div>
 
     <div class="predict-box" id="predictBox" style="display:none"></div>
 
-    <div class="section-label">今天做什么</div>
-    <div class="menu-grid">
-      <button class="menu-card primary" onclick="App.startQuiz('normal')">
-        <span class="menu-ic"><svg><use href="#i-target"/></svg></span>
-        <span class="menu-name">认识测验</span>
-        <span class="menu-desc">看词辨义</span>
-        <span class="menu-edge"></span>
-      </button>
-      <button class="menu-card" onclick="App.go('college')">
-        <span class="menu-ic"><svg><use href="#i-book"/></svg></span>
-        <span class="menu-name">大学英语</span>
-        <span class="menu-desc" id="collegeStat">教材单元</span>
-      </button>
-      <button class="menu-card" onclick="App.go('trans')">
-        <span class="menu-ic"><svg><use href="#i-trans"/></svg></span>
-        <span class="menu-name">翻译 · 作文</span>
-        <span class="menu-desc" id="transMenuStat">速记 + 范文</span>
-      </button>
-      <button class="menu-card" onclick="App.startQuiz('spell')">
-        <span class="menu-ic"><svg><use href="#i-pen"/></svg></span>
-        <span class="menu-name">拼写测试</span>
-        <span class="menu-desc">看义默写</span>
-      </button>
-      <button class="menu-card" onclick="App.go('wrongbook')">
-        <span class="menu-ic"><svg><use href="#i-mark"/></svg></span>
-        <span class="menu-name">错题本</span>
-        <span class="menu-desc" id="wrongCount">间隔复习</span>
-      </button>
-      <button class="menu-card" onclick="App.go('tooeasy')">
-        <span class="menu-ic"><svg><use href="#i-undo"/></svg></span>
-        <span class="menu-name">太简单</span>
-        <span class="menu-desc" id="tooEasyStat">已标记</span>
-      </button>
-      <button class="menu-card" onclick="App.openSearch()">
-        <span class="menu-ic"><svg><use href="#i-search"/></svg></span>
-        <span class="menu-name">搜索单词</span>
-        <span class="menu-desc">按词/释义查</span>
-      </button>
-      <button class="menu-card" onclick="App.go('print')">
-        <span class="menu-ic"><svg><use href="#i-printer"/></svg></span>
-        <span class="menu-name">导出单词书</span>
-        <span class="menu-desc">打印 / 存 PDF</span>
-      </button>
-      <button class="menu-card" onclick="App.go('dashboard')">
-        <span class="menu-ic"><svg><use href="#i-chart"/></svg></span>
-        <span class="menu-name">学习看板</span>
-        <span class="menu-desc">记录与打卡</span>
-      </button>
+    <div class="section-label">专项训练</div>
+    <div class="menu-grid main-training">
+      <button class="menu-card" onclick="App.go('vocabcenter')"><span class="menu-ic"><svg><use href="#i-book"/></svg></span><span class="menu-name">词汇记忆</span><span class="menu-desc">自适应选词 · 拼写</span></button>
+      <button class="menu-card" onclick="App.go('listen')"><span class="menu-ic"><svg><use href="#i-sound"/></svg></span><span class="menu-name">听力训练</span><span class="menu-desc" id="listenMenuStat">辨音 · 精听</span></button>
+      <button class="menu-card" onclick="App.go('reading')"><span class="menu-ic"><svg><use href="#i-book"/></svg></span><span class="menu-name">真题阅读</span><span class="menu-desc">精读 · 答案定位</span></button>
+      <button class="menu-card" onclick="App.go('trans')"><span class="menu-ic"><svg><use href="#i-pen"/></svg></span><span class="menu-name">翻译作文</span><span class="menu-desc" id="transMenuStat">词块 · 限时作文</span></button>
     </div>
-
+    <details class="secondary-tools"><summary>更多学习工具</summary><div class="menu-grid">
+<button class="menu-card" onclick="App.go('privateimport')"><span class="menu-name">私人错题导入</span><span class="menu-desc">文本 / TSV / JSON</span></button>
+<button class="menu-card" onclick="App.go('college')"><span class="menu-name">大学英语</span><span class="menu-desc" id="collegeStat">教材单元</span></button>
+<button class="menu-card" onclick="App.go('wrongbook')"><span class="menu-name">错题本</span><span class="menu-desc" id="wrongCount">间隔复习</span></button>
+<button class="menu-card" onclick="App.go('tooeasy')"><span class="menu-name">太简单</span><span class="menu-desc" id="tooEasyStat">已标记</span></button>
+<button class="menu-card" onclick="App.go('print')"><span class="menu-name">导出单词书</span><span class="menu-desc">打印 / PDF</span></button></div></details>
     <div class="level-bar">
       <span class="level-label">词库范围</span>
       <button class="level-chip" data-lv="4" onclick="App.setLevel(4)">四级</button>
@@ -120,6 +78,22 @@
     </div>
   </section>
 
+  <section id="view-objective" class="view"><div class="step-head"><h2 class="sec-title">专项客观测试</h2><button class="link-btn" onclick="App.go('vocabcenter')">返回</button></div><div id="objectiveBody"></div></section>
+  <section id="view-audit" class="view"><div class="step-head"><h2 class="sec-title">逐文件核对</h2><button class="link-btn" onclick="App.go('examcenter')">返回</button></div><div id="auditBody"></div></section>
+  <section id="view-translationreview" class="view"><div class="step-head"><h2 class="sec-title">翻译实练</h2><button class="link-btn" onclick="App.go('trans')">返回</button></div><div id="translationReviewBody"></div></section>
+  <section id="view-examcenter" class="view"><div class="step-head"><h2 class="sec-title">真题资料与词汇</h2><button class="link-btn" onclick="App.go('vocabcenter')">返回</button></div><div id="examCenterBody"></div></section>
+  <section id="view-vocabcenter" class="view"><div class="step-head"><h2 class="sec-title">词汇记忆</h2><button class="link-btn" onclick="App.go('home')">返回</button></div><div id="vocabCenterBody"></div></section>
+  <section id="view-reading" class="view"><div class="step-head"><h2 class="sec-title">真题阅读</h2><button class="link-btn" onclick="App.go('home')">返回</button></div><div id="readingBody"></div></section>
+  <section id="view-writing" class="view"><div class="step-head"><h2 class="sec-title">作文实写</h2><button class="link-btn" onclick="App.go('trans')">返回</button></div><div id="writingBody"></div></section>
+  <section id="view-audio" class="view"><div class="step-head"><h2 class="sec-title">音频精听</h2><button class="link-btn" onclick="App.go('listen')">返回</button></div><div id="audioCenterBody"></div></section>
+  <section id="view-listen" class="view">
+    <div class="step-head"><h2 class="sec-title">听力训练</h2><button class="link-btn" onclick="App.go('home')">返回首页</button></div>
+    <div id="listenBody"></div>
+  </section>
+  <section id="view-privateimport" class="view">
+    <div class="step-head"><h2 class="sec-title">私人错题导入</h2><button class="link-btn" onclick="App.go('home')">返回首页</button></div>
+    <div id="privateImportBody"></div>
+  </section>
   <!-- 入学测试 -->
   <section id="view-placement" class="view">
     <div class="step-head">
@@ -160,7 +134,7 @@
       <div class="quiz-hint" id="quizHint">这个词，你认识吗？</div>
       <div class="word-display" id="quizWord">—</div>
       <div class="ipa-line" id="quizIpa"></div>
-      <div class="speak-row">
+      <div class="speak-row" id="quizSpeakRow">
         <button class="accent-btn" id="accentBtn" onclick="App.toggleAccent()" title="切换美式/英式">美</button>
         <button class="speak-btn" onclick="App.speak()"><svg><use href="#i-sound"/></svg>听发音</button>
       </div>
@@ -238,6 +212,7 @@
 
   <!-- 错题本 -->
   <section id="view-wrongbook" class="view">
+    <button class="btn btn-ghost wide" onclick="App.go('listen')">独立听力错题本</button>
     <div class="section-title">错题本</div>
     <p class="section-sub">每个词最多记一次错 · 先测全部，再对答错词打乱重测</p>
     <div class="book-bar">
@@ -275,7 +250,7 @@
 
   <!-- 看板 -->
   <section id="view-dashboard" class="view">
-    <div class="section-title">学习看板</div>
+    <div class="section-title">学习诊断</div><div id="diagnosticBody"></div><div class="section-title small">历史综合记录（旧口径）</div>
     <div id="dashCards" class="dash-cards"></div>
     <div class="section-title small">最近七天</div>
     <div id="dashChart" class="dash-chart"></div>
@@ -289,6 +264,8 @@
       <h2 class="sec-title">翻译 · 作文</h2>
       <button class="link-btn" onclick="App.go('home')">返回</button>
     </div>
+    <button class="center-row" onclick="App.go('translationreview')"><b>翻译实练与批改</b><span>离线检查 · ChatGPT反馈导入</span></button>
+    <button class="center-row" onclick="App.go('writing')"><b>作文实写与订正</b><span>30分钟 · 实时词数 · 草稿与修改记录</span></button>
     <div class="tt-tabs">
       <button class="tt-tab on" data-tt="trans" onclick="App.setTTab('trans')">翻译词汇速记</button>
       <button class="tt-tab" data-tt="essay" onclick="App.setTTab('essay')">作文范文</button>
@@ -307,7 +284,7 @@
     </div>
 
     <div id="ttEssay" style="display:none">
-      <p class="section-sub">20 篇四六级热点预测范文，可逐段中英对照、收藏好句。</p>
+      <p class="section-sub">旧版参考范文（部分语法及字数尚未核验）。建议先独立写作，再比较表达。</p>
       <div id="essayList" class="essay-list"></div>
       <div id="favBox" class="fav-box"></div>
     </div>
@@ -386,7 +363,7 @@
 
   <section id="view-settings" class="view">
     <div class="section-title">设置</div>
-    <div class="settings-group">
+    <div id="studyPrefs" class="settings-group"></div><div id="privateServicePanel" class="settings-group"></div><div class="settings-group">
       <div class="setting-row">
         <div><div class="setting-name">词库范围</div><div class="setting-desc">切换后立即生效</div></div>
         <div class="seg">
@@ -419,7 +396,7 @@
       <div class="backup-panel"><div class="backup-title">词汇同步历史（最近5次）</div><div id="examHistory" class="backup-info"></div></div>
       <div class="backup-panel">
         <div class="backup-title">本地自动备份 <span class="backup-note">做完一套测验自动存一份，手机上不用手动导出</span></div>
-        <div id="backupInfo" class="backup-info"></div>
+        <div id="backupInfo" class="backup-info"></div><div id="releaseProtection" class="backup-info"></div>
       </div>
       <div class="import-box" id="importBox" style="display:none">
         <div class="import-tip">把备份文件内容整段粘进来，或者直接粘<b>一行一个的单词清单</b>（每行一个词或短语，加入待复习；已掌握及太简单的词跳过）。手机上从微信/文件 App 里复制文本最方便。</div>
@@ -441,12 +418,12 @@
         <button class="btn btn-danger" id="clearBtn" onclick="App.clearAll()">清空</button>
       </div>
     </div>
-    <p class="about">词频通 · 词表来自 KyleBing/english-vocabulary，音标与例句来自 dictionaryapi.dev 与 CMU 发音词典，词频参考 Google 20k 词表。以通用词频近似考频，仅供学习参考。</p>
+    <p class="about">词频通 V1.4 · 词表来自 KyleBing/english-vocabulary，音标与例句来自 dictionaryapi.dev 与 CMU 发音词典，词频参考 Google 20k 词表。以通用词频近似考频，仅供学习参考。</p>
   </section>
 
   <nav class="bottom-nav">
     <button onclick="App.go('home')" data-nav="home"><svg><use href="#i-home"/></svg><span>首页</span></button>
-    <button onclick="App.resumeQuiz()" data-nav="quiz"><svg><use href="#i-target"/></svg><span>测验</span></button>
+    <button onclick="App.go('vocabcenter')" data-nav="vocabcenter"><svg><use href="#i-target"/></svg><span>训练</span></button>
     <button onclick="App.go('wrongbook')" data-nav="wrongbook"><svg><use href="#i-mark"/></svg><span>错题本</span></button>
     <button onclick="App.go('dashboard')" data-nav="dashboard"><svg><use href="#i-chart"/></svg><span>看板</span></button>
   </nav>
@@ -459,6 +436,7 @@
 <script src="book_data.js?v=20261208c"></script>
 <script src="trans_data.js?v=20261208c"></script>
 <script src="essay_data.js?v=20261208c"></script>
-<script src="app.js?v=20261208c"></script>
+<script src="exam_audit.js?v=20261209audit"></script>
+<script src="app.js?v=20261209protected"></script>
 </body>
 </html>
