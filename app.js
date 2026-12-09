@@ -1188,7 +1188,7 @@ function snapshot(w){
     prevUnknown:JSON.stringify(ss.unknown),
     prevQueue:JSON.stringify(ss.queue),
     recMain:rec.main, recRetest:rec.retest,
-    idx:ss.idx, correct:ss.correct, mode:ss.mode,
+    idx:ss.idx, correct:ss.correct, mode:ss.mode,round:ss.round,answerKey:wAnsKey(ss.mode,w),prevAnswer:ss.ans&&ss.ans[wAnsKey(ss.mode,w)]?JSON.parse(JSON.stringify(ss.ans[wAnsKey(ss.mode,w)])):null,prevLearned:JSON.parse(JSON.stringify(S.learned[wordKey(w)]||null)),
     logLen:S.wrongLog.length,
     prevTheta:S.theta, prevThetaN:S.thetaN, prevThetaSeq:S.thetaSeq, prevAdaptiveLogLen:(S.adaptiveLog||[]).length,
     isRetest:ss.mode!=='main'
@@ -1206,9 +1206,10 @@ function undo(){
   ss.unknown=JSON.parse(L.prevUnknown);
   ss.queue=JSON.parse(L.prevQueue);
   ss.rec[w]={main:L.recMain, retest:L.recRetest};
-  ss.idx=L.idx; ss.correct=L.correct; ss.mode=L.mode;
+  ss.idx=L.idx; ss.correct=L.correct; ss.mode=L.mode;if(L.round!==undefined)ss.round=L.round;
+  if(Object.prototype.hasOwnProperty.call(L,'prevLearned')){if(L.prevLearned)S.learned[w]=L.prevLearned;else delete S.learned[w];}
   // 撤销这一题的作答记录，否则题号条会显示旧答案、再答一次会重复回滚
-  if(ss.ans){ delete ss.ans[ansKey(L.mode,w)]; }
+  if(ss.ans){var undoKey=L.answerKey||ansKey(L.mode,w);if(L.prevAnswer)ss.ans[undoKey]=L.prevAnswer;else delete ss.ans[undoKey];}
   S.wrongLog.length=L.logLen;
   // 撤销时把能力值也回滚，否则撤销会双重计数
   if(L.prevAdaptiveLogLen!==undefined) (S.adaptiveLog||[]).length=L.prevAdaptiveLogLen;
@@ -1218,8 +1219,8 @@ function undo(){
 }
 function answer(known){ if(S.session&&S.session.type==='spell')return;reveal(known); }
 /* 题号条的键：mode + 词，区分「第一遍」和「重测轮」 */
-function ansKey(mode,w){ return mode+':'+w; }
-function wAnsKey(mode,w){ return ansKey(mode, wordKey(w)); }
+function ansKey(mode,w,round){ return mode==='retest'&&round!==undefined?'retest:'+round+':'+w:mode+':'+w; }
+function wAnsKey(mode,w){ return ansKey(mode,wordKey(w),mode==='retest'?Math.max(1,Number(S.session&&S.session.round)||1):undefined); }
 /* 把某一题上一次作答的影响彻底撤回（改答/回看用），不碰其他题 */
 function revertWordAnswer(w, mode){
   var ss=S.session;
@@ -1246,6 +1247,15 @@ function revertWordAnswer(w, mode){
   return true;
 }
 function reveal(known){
+  var ss=S.session;if(!ss||!Array.isArray(ss.queue)||!ss.queue[ss.idx]){toast('当前题目无法恢复，请返回首页继续测验');return;}
+  var original=S,working;try{working=JSON.parse(JSON.stringify(S));}catch(e){toast('暂时无法读取当前学习记录，未更改数据');return;}
+  S=working;ss=S.session;S.current=ss.queue[ss.idx];
+  try{if(!ss.rec||typeof ss.rec!=='object'||Array.isArray(ss.rec))ss.rec={};if(!Array.isArray(ss.hist))ss.hist=[];if(!ss.ans||typeof ss.ans!=='object'||Array.isArray(ss.ans))ss.ans={};if(!Array.isArray(ss.unknown))ss.unknown=ss.mode==='retest'?ss.queue.slice():[];if(!Number.isFinite(ss.correct))ss.correct=0;applyQuizAnswer(!!known);if(!save())throw Error('本地保存失败');}
+  catch(e){S=original;toast('本题未保存：'+String(e.message||e).slice(0,100)+'。原记录保留，可重试');var tip=document.getElementById('quizTip');if(tip)tip.textContent='本题未保存，原进度保留。'+String(e.message||e).slice(0,100);return;}
+  var w=S.current,wk=wordKey(w);renderReveal(w,!!known);renderAnsStrip();
+  if(S.autoSpeak!==false)setTimeout(function(){if(S.current&&wordKey(S.current)===wk)speak(true);},150);
+}
+function applyQuizAnswer(known){
   var w=S.current, ss=S.session;
   ss.hist=ss.hist||[];
   ss.hist.push(snapshot(w));          // 入栈，支持答对/答错都能撤销
@@ -1278,7 +1288,7 @@ function reveal(known){
     var x=S.wrong[wk]||{n:0,rep:0,first:ts(),S:0.5,D:5};
     if(allowed){
       x.n++; x.level=w.l; x.college=!!w.isCollege;
-      x.book=w.book; x.unit=w.unit; x.zh=(w.m[0]&&w.m[0].t)||'';
+      x.book=w.book; x.unit=w.unit; x.zh=(w.m&&w.m[0]&&w.m[0].t)||'';
       fsrsUpdate(x, false, (ts()-(x.last||x.first))/86400000);
       x.lastWrong=ts();            // 「错题本-时间筛选」按这个算，与复习时间(last)分开
       S.wrong[wk]=x;
@@ -1313,17 +1323,6 @@ function reveal(known){
   // 能力值统一按「题序重放」得出：实时作答和回看改答走同一条路径，结果只与答案集合有关
   replayTheta();
   skillQuizRecord(w,known);
-  save();
-  renderReveal(w, known);
-  renderAnsStrip();
-  /* 揭晓答案时朗读一遍（用户 2026-11-27 要求）。
-     只在这里读，jumpTo 回看旧题不会走 reveal()，所以不会重复读。
-     S.autoSpeak 关掉后不出声（设置页可关，图书馆场景用）。 */
-  if(S.autoSpeak!==false){
-    setTimeout(function(){
-      if(S.current && wordKey(S.current)===wk) speak(true);
-    },150);
-  }
 }
 /* 同名单词的「另一边」释义：
    用户 2026-12-01 要求 —— 汉语意思分两行，第一行是当前词库的意思，
@@ -1374,6 +1373,9 @@ function otherBookGloss(w){
 }
 /* 只负责把答案区渲染出来（不写状态），reveal 和「回看已答题目」共用 */
 function renderReveal(w, known){
+  try{renderRevealDetails(w,known);}catch(e){var mean=(Array.isArray(w.m)?w.m:[]).filter(Boolean).map(function(x){return esc(x.t||'');}).join('；');document.getElementById('answerMean').innerHTML=esc(w.w)+'<br>'+(mean||'释义暂不可用');['answerPhrases','answerColloc','answerEx','answerFreq'].forEach(function(id){var el=document.getElementById(id);if(el){el.textContent='';el.style.display='none';}});document.getElementById('answerReveal').style.display='block';document.getElementById('quizActions').style.display='none';document.getElementById('revealActions').style.display='flex';document.getElementById('changeActions').style.display='none';document.getElementById('undoBtn').style.display='inline-flex';document.getElementById('quizTip').textContent='答案已保存；部分扩展解析暂不可用，可继续下一题。';}
+}
+function renderRevealDetails(w, known){
   var mean=(w.m||[]).map(function(x){ return (x.p?'<span class="pos">'+esc(x.p)+'.</span>':'')+esc(x.t); }).join('；');
   var og=otherBookGloss(w);
   document.getElementById('answerMean').innerHTML='<span class="pos" style="font-family:Times New Roman,serif">'+esc(w.w)+' '+esc(w.ipa||'')+'</span><br>'+(mean||'—')
@@ -2472,7 +2474,7 @@ var DRIVE_CFG='cet_private_drive_config_v1';
 function hydrateExamWords(){ALL=buildExamPool(EXAM_BASE,allExamEntries(S));_cetWords=null;_keyMap=null;_wordMap=null;_impRange=null;}
 function examInfo(w){
   var e=w.exam||allExamEntries(S).find(function(x){return x.word===examKey(w.w);});if(!e)return '';
-  var lines=['真题释义：'+e.meanings.map(function(m){return (m.p?m.p+' ':'')+m.t;}).join('；'),e.categories.length?'分类：'+e.categories.join(' / '):'',e.forms.length?'原题词形：'+e.forms.join(' / '):'',e.notes.length?'搭配与备注：'+e.notes.join('；'):'',e.sources.length?'来源：'+e.sources.join('；'):''];
+  var arr=function(x){return Array.isArray(x)?x.filter(Boolean):[];};var lines=['真题释义：'+arr(e.meanings).map(function(m){return (m.p?m.p+' ':'')+(m.t||'');}).join('；'),arr(e.categories).length?'分类：'+arr(e.categories).join(' / '):'',arr(e.forms).length?'原题词形：'+arr(e.forms).join(' / '):'',arr(e.notes).length?'搭配与备注：'+arr(e.notes).join('；'):'',arr(e.sources).length?'来源：'+arr(e.sources).join('；'):''];
   return '<div class="ov-note-ex">'+lines.filter(Boolean).map(esc).join('<br>')+'</div>';
 }
 function driveConfig(){try{return JSON.parse(localStorage.getItem(DRIVE_CFG)||'null');}catch(e){return null;}}
@@ -2591,7 +2593,7 @@ function skillIndex(){if(skillCacheRef!==S.skillEvents){skillCacheRef=S.skillEve
 function skillId(){return (typeof crypto!=='undefined'&&crypto.randomUUID)?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);}
 function skillSet(id,e){var next=Object.assign(Object.create(null),S.skillEvents||{});next[id]=e;S.skillEvents=next;}
 function skillEvent(word,mode,ok,at){return {word:word,mode:mode,ok:!!ok,at:at,updated:at,deleted:false};}
-function quizSkillId(w){var ss=S.session;if(!ss.skillId)ss.skillId=skillId();return 'quiz:'+ss.skillId+':'+ss.mode+':'+wordKey(w);}
+function quizSkillId(w){var ss=S.session;if(!ss.skillId)ss.skillId=skillId();return 'quiz:'+ss.skillId+':'+wAnsKey(ss.mode,w);}
 function skillQuizRecord(w,known){var ss=S.session;if(!ss||!w)return;var id=quizSkillId(w),now=ts(),prev=(S.skillEvents||{})[id],e=skillEvent(wordKey(w),ss.type==='spell'?'spell':'read',known,now);if(prev)e.updated=Math.max(now,prev.updated+1);if(e.updated<e.at)e.updated=e.at;skillSet(id,e);}
 function skillQuizUndo(l){if(!l.skillEventId)return;var current=(S.skillEvents||{})[l.skillEventId];if(!current)return;var e=Object.assign({},l.prevSkillEvent||current,{deleted:!l.prevSkillEvent||l.prevSkillEvent.deleted===true,updated:Math.max(ts(),current.updated+1)});skillSet(l.skillEventId,e);}
 function hearingPool(){
