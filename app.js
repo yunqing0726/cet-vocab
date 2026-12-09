@@ -85,7 +85,7 @@ function load(){
   }catch(e){}
   backfillLastWrong();
 }
-function save(){ try{ localStorage.setItem(LS, JSON.stringify(S)); }catch(e){} }
+function save(){ try{ localStorage.setItem(LS, JSON.stringify(S)); return true; }catch(e){toast('本机保存失败，请立即导出记录，勿清理站点数据');return false;} }
 function today(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function ts(){ return Date.now(); }
 function dayDiff(a,b){ return Math.round((new Date(b)-new Date(a))/86400000); }
@@ -2008,7 +2008,7 @@ function renderDash(){
 /* ---------- 设置 ---------- */
 function renderSettings(){
   document.querySelectorAll('.seg button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-lv')===String(S.level)); });
-  renderBackupInfo();examStatus();renderStudyPrefs();privatePanel();
+  renderBackupInfo();examStatus();renderStudyPrefs();privatePanel();renderReleaseProtection();
 }
 function resetPlacement(){
   if(!confirm('重新进行入学测试？')) return;
@@ -3123,6 +3123,7 @@ function importChatReview(kind){
 /* ---------- 启动 ---------- */
 if(location.search.indexOf('test=1')>=0){ window.confirm=function(){return true;}; window.alert=function(){}; }
 window.App={
+  downloadReleaseRaw:downloadReleaseRaw,
   filterSourceAudit:filterSourceAudit,chooseSourceAudit:chooseSourceAudit,verifySourceFile:verifySourceFile,saveTranslationDraft:saveTranslationDraft,saveTranslationVersion:saveTranslationVersion,runLocalReview:runLocalReview,copyReviewPrompt:copyReviewPrompt,importChatReview:importChatReview,
   connectPrivate:connectPrivate,disconnectPrivate:disconnectPrivate,autoPrivate:autoPrivate,syncPrivateProgress:syncPrivateProgress,saveAudioCopy:saveAudioCopy,persistAudioStorage:persistAudioStorage,openAudioCopy:openAudioCopy,downloadAudioCopy:downloadAudioCopy,deleteAudioCopy:deleteAudioCopy,alignAudioNow:alignAudioNow,exportTimedSrt:exportTimedSrt,
   dismissObjective:dismissObjective,dismissHearing:dismissHearing,renderTrend:renderTrend,openObjective:openObjective,answerObjective:answerObjective,nextObjective:nextObjective,filterExam:filterExam,trainSourceWords:trainSourceWords,setStudyPrefs:setStudyPrefs,loadTimedCaptions:loadTimedCaptions,toggleTimedText:toggleTimedText,shiftCue:shiftCue,jumpCue:jumpCue,lookupSpeak:lookupSpeak,
@@ -3156,9 +3157,42 @@ if(location.search.indexOf('test=1')>=0){
   window.App._reveal=reveal;
 }
 
+
+/* Preserve exact pre-upgrade state and previous backup list locally. */
+var RELEASE_BACKUP=LS+'_before_v14',releaseBackupRecord=null,releaseBackupStatus='';
+function releaseBackupDB(action,record){
+ return new Promise(function(resolve,reject){
+  if(!window.indexedDB){reject(Error('IndexedDB unavailable'));return;}
+  var req=window.indexedDB.open('cet-release-protection',1);
+  req.onupgradeneeded=function(){if(!req.result.objectStoreNames.contains('snapshots'))req.result.createObjectStore('snapshots');};
+  req.onerror=function(){reject(req.error||Error('backup database unavailable'));};req.onblocked=function(){reject(Error('backup database blocked'));};
+  req.onsuccess=function(){var db=req.result;try{var tx=db.transaction('snapshots',action==='put'?'readwrite':'readonly'),store=tx.objectStore('snapshots'),r=action==='put'?store.add(record,RELEASE_BACKUP):store.get(RELEASE_BACKUP),value;
+   r.onsuccess=function(){value=r.result;};tx.oncomplete=function(){db.close();resolve(action==='put'?record:value);};tx.onabort=tx.onerror=function(){db.close();reject(tx.error||Error('backup transaction failed'));};
+  }catch(e){db.close();reject(e);}};
+ });
+}
+async function protectRelease(){
+ var raw=localStorage.getItem(LS);if(raw===null){releaseBackupStatus='首次使用，没有旧存档';return;}
+ var previous=localStorage.getItem(RELEASE_BACKUP);
+ if(previous!==null){var local=JSON.parse(previous);if(typeof local.raw!=='string')throw Error('旧保护副本格式异常');releaseBackupRecord=local;}
+ else{
+  try{var existing=await releaseBackupDB('get');if(existing&&typeof existing.raw==='string')releaseBackupRecord=existing;}catch(e){}
+  if(!releaseBackupRecord){
+   var record={raw:raw,backups:localStorage.getItem(LS+'_bak'),created:Date.now()};
+   try{await releaseBackupDB('put',record);var check=await releaseBackupDB('get');if(!check||check.raw!==raw||check.backups!==record.backups)throw Error('backup readback mismatch');releaseBackupRecord=check;}
+   catch(e){var again;try{again=await releaseBackupDB('get');}catch(ignore){}if(again&&typeof again.raw==='string'){releaseBackupRecord=again;}else{localStorage.setItem(RELEASE_BACKUP,JSON.stringify(record));var check2=JSON.parse(localStorage.getItem(RELEASE_BACKUP)||'null');if(!check2||check2.raw!==raw||check2.backups!==record.backups)throw Error('backup verification failed');releaseBackupRecord=check2;}}
+  }
+ }
+ releaseBackupStatus='已保留升级前原始存档（本机）';
+ var parsed=JSON.parse(raw);if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))throw Error('原始存档格式异常');
+}
+function downloadReleaseRaw(){try{var raw=releaseBackupRecord?releaseBackupRecord.raw:localStorage.getItem(LS);if(raw===null){toast('没有可导出的原始存档');return;}saveBlobFile(new Blob([raw],{type:'application/json'}),'cet-vocab-before-v14.json');}catch(e){toast('导出失败，请不要清除浏览器数据');}}
+function renderReleaseProtection(){var el=document.getElementById('releaseProtection');if(el)el.innerHTML='<p class="daily-note">'+esc(releaseBackupStatus||'尚未检测存档')+'</p>'+(releaseBackupRecord?'<button class="btn btn-ghost wide" onclick="App.downloadReleaseRaw()">导出升级前原始存档</button>':'')+'<p class="daily-note">仅当前浏览器的本机保护，不是云端备份。请另行导出并保存到私人位置。</p>';}
+
 var booted=false;
-function boot(){
+async function boot(){
   if(booted) return; booted=true;
+  try{await protectRelease();}catch(e){var el=document.getElementById('view-loading');if(el)el.innerHTML='<div class="empty"><p>未能确认旧存档保护，已停止升级加载。原记录未被新版改写。</p><p>'+esc(String(e.message||e))+'</p><button class="btn btn-ghost wide" onclick="App.downloadReleaseRaw()">导出原始记录</button><button class="btn btn-ghost wide" onclick="location.reload()">重新尝试</button><p>不要清除浏览器数据；可先保存备份。</p></div>';return;}
   load();applyStudyPrefs();
   try{hydrateExamWords();}catch(e){examMessage='本地真题词库无法读取，原记录未删除';}
   var lv=document.getElementById('view-loading');

@@ -396,7 +396,7 @@
       <div class="backup-panel"><div class="backup-title">词汇同步历史（最近5次）</div><div id="examHistory" class="backup-info"></div></div>
       <div class="backup-panel">
         <div class="backup-title">本地自动备份 <span class="backup-note">做完一套测验自动存一份，手机上不用手动导出</span></div>
-        <div id="backupInfo" class="backup-info"></div>
+        <div id="backupInfo" class="backup-info"></div><div id="releaseProtection" class="backup-info"></div>
       </div>
       <div class="import-box" id="importBox" style="display:none">
         <div class="import-tip">把备份文件内容整段粘进来，或者直接粘<b>一行一个的单词清单</b>（每行一个词或短语，加入待复习；已掌握及太简单的词跳过）。手机上从微信/文件 App 里复制文本最方便。</div>
@@ -418,7 +418,7 @@
         <button class="btn btn-danger" id="clearBtn" onclick="App.clearAll()">清空</button>
       </div>
     </div>
-    <p class="about">词频通 · 词表来自 KyleBing/english-vocabulary，音标与例句来自 dictionaryapi.dev 与 CMU 发音词典，词频参考 Google 20k 词表。以通用词频近似考频，仅供学习参考。</p>
+    <p class="about">词频通 V1.4 · 词表来自 KyleBing/english-vocabulary，音标与例句来自 dictionaryapi.dev 与 CMU 发音词典，词频参考 Google 20k 词表。以通用词频近似考频，仅供学习参考。</p>
   </section>
 
   <nav class="bottom-nav">
@@ -437,6 +437,6 @@
 <script src="trans_data.js?v=20261208c"></script>
 <script src="essay_data.js?v=20261208c"></script>
 <script src="exam_audit.js?v=20261209audit"></script>
-<script src="app.js?v=20261209localreview"></script>
+<script src="app.js?v=20261209protected"></script>
 </body>
 </html>
