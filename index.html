@@ -55,8 +55,6 @@
 
     <div class="stat-strip" id="homeStats"></div>
 
-    <div class="predict-box" id="predictBox" style="display:none"></div>
-
     <div class="section-label">专项训练</div>
     <div class="menu-grid main-training">
       <button class="menu-card" onclick="App.go('vocabcenter')"><span class="menu-ic"><svg><use href="#i-book"/></svg></span><span class="menu-name">词汇记忆</span><span class="menu-desc">自适应选词 · 拼写</span></button>
@@ -64,6 +62,8 @@
       <button class="menu-card" onclick="App.go('reading')"><span class="menu-ic"><svg><use href="#i-book"/></svg></span><span class="menu-name">真题阅读</span><span class="menu-desc">精读 · 答案定位</span></button>
       <button class="menu-card" onclick="App.go('trans')"><span class="menu-ic"><svg><use href="#i-pen"/></svg></span><span class="menu-name">翻译作文</span><span class="menu-desc" id="transMenuStat">词块 · 限时作文</span></button>
     </div>
+    <div class="predict-box" id="predictBox" style="display:none"></div>
+
     <details class="secondary-tools"><summary>更多学习工具</summary><div class="menu-grid">
 <button class="menu-card" onclick="App.go('privateimport')"><span class="menu-name">私人错题导入</span><span class="menu-desc">文本 / TSV / JSON</span></button>
 <button class="menu-card" onclick="App.go('college')"><span class="menu-name">大学英语</span><span class="menu-desc" id="collegeStat">教材单元</span></button>
