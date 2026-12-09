@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#f6f2e9">
 <title>词频通 · 四六级词汇手册</title>
-<link rel="stylesheet" href="style.css?v=20261209centers2">
+<link rel="stylesheet" href="style.css?v=20261209diagnostics3">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 </head>
@@ -51,7 +51,7 @@
 
   <!-- 首页 -->
   <section id="view-home" class="view">
-    <div id="homePlan" class="daily-plan"></div>
+    <div id="homePlan" class="daily-plan"></div><div id="dailyGoal" class="daily-plan"></div>
 
     <div class="stat-strip" id="homeStats"></div>
 
@@ -78,6 +78,8 @@
     </div>
   </section>
 
+  <section id="view-objective" class="view"><div class="step-head"><h2 class="sec-title">专项客观测试</h2><button class="link-btn" onclick="App.go('vocabcenter')">返回</button></div><div id="objectiveBody"></div></section>
+  <section id="view-examcenter" class="view"><div class="step-head"><h2 class="sec-title">真题资料与词汇</h2><button class="link-btn" onclick="App.go('vocabcenter')">返回</button></div><div id="examCenterBody"></div></section>
   <section id="view-vocabcenter" class="view"><div class="step-head"><h2 class="sec-title">词汇记忆</h2><button class="link-btn" onclick="App.go('home')">返回</button></div><div id="vocabCenterBody"></div></section>
   <section id="view-reading" class="view"><div class="step-head"><h2 class="sec-title">真题阅读</h2><button class="link-btn" onclick="App.go('home')">返回</button></div><div id="readingBody"></div></section>
   <section id="view-writing" class="view"><div class="step-head"><h2 class="sec-title">作文实写</h2><button class="link-btn" onclick="App.go('trans')">返回</button></div><div id="writingBody"></div></section>
@@ -246,7 +248,7 @@
 
   <!-- 看板 -->
   <section id="view-dashboard" class="view">
-    <div class="section-title">学习看板</div>
+    <div class="section-title">学习诊断</div><div id="diagnosticBody"></div><div class="section-title small">历史综合记录（旧口径）</div>
     <div id="dashCards" class="dash-cards"></div>
     <div class="section-title small">最近七天</div>
     <div id="dashChart" class="dash-chart"></div>
@@ -358,7 +360,7 @@
 
   <section id="view-settings" class="view">
     <div class="section-title">设置</div>
-    <div class="settings-group">
+    <div id="studyPrefs" class="settings-group"></div><div class="settings-group">
       <div class="setting-row">
         <div><div class="setting-name">词库范围</div><div class="setting-desc">切换后立即生效</div></div>
         <div class="seg">
@@ -431,6 +433,6 @@
 <script src="book_data.js?v=20261208c"></script>
 <script src="trans_data.js?v=20261208c"></script>
 <script src="essay_data.js?v=20261208c"></script>
-<script src="app.js?v=20261209centers2"></script>
+<script src="app.js?v=20261209diagnostics3"></script>
 </body>
 </html>

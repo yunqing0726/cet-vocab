@@ -41,7 +41,7 @@ var S = {
   lastResult: null,      // 上一套结算
   trans: {wrong:{}, learned:{}},   // 翻译词块的独立记忆记录（与两本错题本分开）
   essayFav: {},          // 收藏的作文 id
-  skillEvents:{},practiceRecords:{},
+  skillEvents:{},practiceRecords:{},studyPrefs:{},
   examVocab: [], examVersion: '', privateExamVocab:[],privateExamVersion:'',manualExamVocab:[],retainedExamVocab:[],examSyncHistory:[],examUndoVersions:{}
 };
 
@@ -332,7 +332,9 @@ function go(v){
   if(v==='vocabcenter')vocabCenter();
   if(v==='reading')readingHome();
   if(v==='writing')writingHome();
-  if(v==='audio')audioCenter();
+  if(v==='audio'){audioCenter();initTimedCaptions();}
+  if(v==='examcenter')examCenter();
+  if(v==='dashboard')renderDiagnostic();
   window.scrollTo(0,0);
 }
 function toast(msg){
@@ -471,7 +473,7 @@ function renderHome(){
     }else predBox.style.display='none';
   }
   document.querySelectorAll('.level-chip').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-lv')===String(S.level)); });
-  renderUpgradeHome();
+  renderUpgradeHome();appendDailyGoal();
 }
 function setLevel(lv){
   S.level=lv; save();
@@ -1127,8 +1129,8 @@ function showQuiz(){
   if(!w){ advancePhase(); return; }
   S.current=w; preloadAudio(w);
   if(ss.queue[ss.idx+1]) preloadAudio(ss.queue[ss.idx+1]);
-  autoSpeak(w);
   var isSpell=ss.type==='spell';
+  if(!isSpell)autoSpeak(w);
   document.getElementById('quizTag').textContent=ss.type==='wrong'?'强化复习':phaseLabel();  var total=ss.mode==='final'?ss.mainWords.length:ss.queue.length;
   document.getElementById('quizProgress').textContent=(ss.idx+1)+' / '+total;
   document.getElementById('quizWord').textContent=isSpell?'—':w.w;
@@ -1796,37 +1798,7 @@ var searchQuery = '';
 var searchResults = [];
 var SEARCH_LIMIT = 60;
 
-function searchWords(q){
-  q = String(q||'').trim().toLowerCase();
-  if(!q) return [];
-  var out = [];
-  var pool = ALL.concat(COLLEGE);
-  for(var i=0;i<pool.length;i++){
-    var w = pool[i];
-    var hit = false;
-    if(w.w.toLowerCase().indexOf(q)>=0) hit = true;
-    else if(w.ipa && w.ipa.toLowerCase().indexOf(q)>=0) hit = true;
-    else {
-      var ms = w.m||[];
-      for(var j=0;j<ms.length;j++){
-        if((ms[j].t||'').indexOf(q)>=0){ hit = true; break; }
-      }
-      if(!hit && w.en && w.en.toLowerCase().indexOf(q)>=0) hit = true;
-    }
-    if(hit) out.push(w);
-    if(out.length>=SEARCH_LIMIT*3) break;
-  }
-  // 排序：词头以 q 开头的优先 → 词头包含 → 释义匹配
-  out.sort(function(a,b){
-    var aw=a.w.toLowerCase(), bw=b.w.toLowerCase();
-    var ar = aw===q?0 : (aw.indexOf(q)===0?1 : (aw.indexOf(q)>=0?2:3));
-    var br = bw===q?0 : (bw.indexOf(q)===0?1 : (bw.indexOf(q)>=0?2:3));
-    if(ar!==br) return ar-br;
-    if(a.w.length!==b.w.length) return a.w.length-b.w.length;
-    return a.w.localeCompare(b.w);
-  });
-  return out.slice(0, SEARCH_LIMIT);
-}
+function searchWords(q){return lookupRanked(q,ALL.concat(COLLEGE),SEARCH_LIMIT).map(function(x){return Object.assign({},x.w,{lookupReason:x.label});});}
 
 function statusTag(w){
   if(S.tooEasy[w.w]) return '<span class="st-chip easy">太简单</span>';
@@ -1843,7 +1815,7 @@ function renderSearch(){
   var q=searchQuery;
   if(!q){
     box.innerHTML='';
-    if(hint){ hint.style.display='block'; hint.textContent='输入英文或中文，可以搜单词、音标、释义'; }
+    if(hint){ hint.style.display='block'; hint.textContent='查英文、中文、词形、短语和真题义项；规则还原只提供候选，不自动合并。'; }
     return;
   }
   if(hint) hint.style.display='none';
@@ -1857,13 +1829,13 @@ function renderSearch(){
     var src=w.isCollege?('大学英语 · '+BOOK_NAME[w.book]+' Unit '+w.unit):('四六级 · '+(w.l===4?'四级':'六级'));
     return '<div class="sr-item">'+
       '<button class="sr-main" onclick="App.toggleSearchNote('+i+')">'+
-        '<div class="sr-line1"><span class="sr-w" onclick="event.stopPropagation();App.speakWord(\''+esc(w.w).replace(/'/g,"\\'")+'\')" title="点击发音">'+esc(w.w)+'</span>'+
+        '<div class="sr-line1"><span class="sr-w" onclick="event.stopPropagation();App.lookupSpeak('+i+')" title="点击发音">'+esc(w.w)+'</span>'+
         '<span class="sr-ipa">'+(w.ipa||'')+'</span>'+statusTag(w)+'</div>'+
         '<div class="sr-mean">'+(mean||'—')+'</div>'+
         (function(){ var og=otherBookGloss(w); return og?'<div class="sr-mean sr-other">'+esc(og)+'</div>':''; })()+
-        '<div class="sr-src">'+esc(src)+'</div>'+
+        '<div class="sr-src">'+esc(src)+' · '+esc(w.lookupReason||'')+'</div>'+
       '</button>'+
-      '<div class="sr-note" id="srnote'+i+'" style="display:none">'+noteHTML(w)+
+      '<div class="sr-note" id="srnote'+i+'" style="display:none">'+noteHTML(w)+skillSummary(w)+
         '<button class="btn btn-ghost small-btn" style="margin-top:10px" onclick="App.quizOneWord('+i+')">练这个词</button></div>'+
     '</div>';
   }).join('');
@@ -2028,7 +2000,7 @@ function renderDash(){
 /* ---------- 设置 ---------- */
 function renderSettings(){
   document.querySelectorAll('.seg button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-lv')===String(S.level)); });
-  renderBackupInfo();examStatus();
+  renderBackupInfo();examStatus();renderStudyPrefs();
 }
 function resetPlacement(){
   if(!confirm('重新进行入学测试？')) return;
@@ -2062,7 +2034,7 @@ function snapshotPayload(){
     theta:S.theta, thetaN:S.thetaN, adaptiveLog:S.adaptiveLog,
     adaptiveSeen:S.adaptiveSeen, learned:S.learned,
     batchCursor:S.batchCursor, batchNo:S.batchNo, lastResult:S.lastResult,
-    skillEvents:S.skillEvents,practiceRecords:S.practiceRecords,
+    skillEvents:S.skillEvents,practiceRecords:S.practiceRecords,studyPrefs:S.studyPrefs,
     examVocab:S.examVocab, examVersion:S.examVersion,privateExamVocab:S.privateExamVocab,privateExamVersion:S.privateExamVersion,manualExamVocab:S.manualExamVocab,retainedExamVocab:S.retainedExamVocab,examUndoVersions:S.examUndoVersions
   };
 }
@@ -2207,13 +2179,14 @@ function normalizeBackup(o){
   if(o.examUndoVersions&&typeof o.examUndoVersions==='object')out.examUndoVersions=o.examUndoVersions;
   if(o.skillEvents&&typeof o.skillEvents==='object')out.skillEvents=normalizeSkills(o.skillEvents);
   if(o.practiceRecords&&typeof o.practiceRecords==='object')out.practiceRecords=cleanPractice(o.practiceRecords);
+  if(o.studyPrefs&&typeof o.studyPrefs==='object')out.studyPrefs=o.studyPrefs;
   return out;
 }
 /* 把归一化后的备份并进当前状态：词条级合并，不丢当前进度 */
 function mergeBackup(inc){
   var added={mastered:0, wrong:0, tooEasy:0, daily:0};
   S.skillEvents=mergeSkills(S.skillEvents,inc.skillEvents);
-  S.practiceRecords=mergePractice(S.practiceRecords,inc.practiceRecords);
+  S.practiceRecords=mergePractice(S.practiceRecords,inc.practiceRecords);if(!S.studyPrefs||!Object.keys(S.studyPrefs).length)S.studyPrefs=inc.studyPrefs||{};
   if(inc.mastered) Object.keys(inc.mastered).forEach(function(k){
     if(!S.mastered[k]){ S.mastered[k]=inc.mastered[k]; added.mastered++; }
     else if((inc.mastered[k].n||0)>(S.mastered[k].n||0)) S.mastered[k].n=inc.mastered[k].n;
@@ -2359,7 +2332,7 @@ function blankState(){
     placePool:[],placeAsked:{},placeIdx:0,placeCorrect:0,placeAnswers:[],
     theta:0,thetaN:0,thetaSeq:0,adaptiveLog:[],adaptiveSeen:{},learned:{},
     batchCursor:0,batchNo:0,lastResult:null,
-    trans:{wrong:{},learned:{}}, essayFav:{}, skillEvents:{}, practiceRecords:{}, examVocab:[], examVersion:'',privateExamVocab:[],privateExamVersion:'',manualExamVocab:[],retainedExamVocab:[],examSyncHistory:[],examUndoVersions:{}};
+    trans:{wrong:{},learned:{}}, essayFav:{}, skillEvents:{}, practiceRecords:{}, studyPrefs:{}, examVocab:[], examVersion:'',privateExamVocab:[],privateExamVersion:'',manualExamVocab:[],retainedExamVocab:[],examSyncHistory:[],examUndoVersions:{}};
 }
 /* 清空数据：两步确认。第一步系统弹窗，第二步要把按钮再按一次，
    这样误触/连点都不会直接清空（连点两次同位置的间隔太短，会被冷却挡住）。 */
@@ -2553,7 +2526,7 @@ function normalizeSkills(src){
   if(!src||typeof src!=="object"||Array.isArray(src))return out;
   Object.keys(src).forEach(id=>{
     const e=src[id];
-    if(id.length>400||!e||typeof e.word!=="string"||!e.word||e.word.length>200||["read","listen","spell","dictation","context"].indexOf(e.mode)<0||typeof e.ok!=="boolean"||!Number.isFinite(e.at)||e.at<0||!Number.isFinite(e.updated)||e.updated<e.at)return;
+    if(id.length>400||!e||typeof e.word!=="string"||!e.word||e.word.length>200||["read","listen","spell","dictation","context","recognition","passage"].indexOf(e.mode)<0||typeof e.ok!=="boolean"||!Number.isFinite(e.at)||e.at<0||!Number.isFinite(e.updated)||e.updated<e.at)return;
     out[id]={word:e.word,mode:e.mode,ok:e.ok,at:e.at,updated:e.updated,deleted:e.deleted===true};
   });
   return out;
@@ -2566,7 +2539,7 @@ function mergeSkills(x,y){
 }
 
 function buildSkills(events){
-  const out={read:Object.create(null),listen:Object.create(null),spell:Object.create(null),dictation:Object.create(null),context:Object.create(null)};
+  const out={read:Object.create(null),listen:Object.create(null),spell:Object.create(null),dictation:Object.create(null),context:Object.create(null),recognition:Object.create(null),passage:Object.create(null)};
   const minute=60000,day=86400000,intervals=[1,3,7,14,30,60,120];
   Object.entries(normalizeSkills(events)).filter(x=>!x[1].deleted).sort((a,b)=>a[1].at-b[1].at||a[0].localeCompare(b[0])).forEach(([id,e])=>{
     const x=out[e.mode][e.word]||(out[e.mode][e.word]={n:0,ok:0,misses:0,streak:0,stage:0,last:0,due:0,interval:0});
@@ -2625,9 +2598,9 @@ function hearingCounts(){
 }
 function skillSummary(w){
   var k=wordKey(w),idx=skillIndex(),now=ts();
-  return '<div class="skill-mini"><div class="phrase-title">分项掌握指数 · 仅基于实际作答</div>'+[['read','看词辨义'],['listen','听音辨义'],['spell','看义拼写'],['dictation','听音拼写'],['context','语境理解']].map(function(m){
+  return '<div class="skill-mini"><div class="phrase-title">分项掌握指数 · 仅基于实际作答</div>'+[['read','认识自评'],['recognition','客观辨义'],['listen','听音辨义'],['spell','看义拼写'],['dictation','听音拼写'],['context','语境理解']].map(function(m){
     var r=idx[m[0]][k],score=skillScore(r,now);return '<div class="skill-line"><span>'+m[1]+'</span><span class="skill-track"><i style="width:'+ (score===null?0:score)+'%"></i></span><b>'+ (score===null?'未测':score+'%')+'</b></div>'+(r?'<small class="skill-evidence">'+r.ok+'/'+r.n+' 次答对 · '+(r.due<=now?'已到期':'未到期')+'</small>':'');
-  }).join('')+'<small>旧版综合学习记录不倒推分项成绩；语境暂无专项测试。指数为训练估计，不是考试分数。</small></div>';
+  }).join('')+'<small>旧版综合记录不倒推分项成绩。语境指数仅使用实际专项作答；指数为训练估计，不是考试分数。</small></div>';
 }
 function stopHearing(){
   hearingToken++;
@@ -2788,7 +2761,7 @@ function mergePractice(a,b){
 
 
 /* Four training centers */
-var workId='',workList=[],workClock=null,readData=null,readAnswers={},readId='',readList=[],mediaURL='',loopOn=false,loopA=0,loopB=0;
+var sampleAttempt='',workId='',workList=[],workClock=null,readData=null,readAnswers={},readId='',readList=[],mediaURL='',loopOn=false,loopA=0,loopB=0;
 var prompts=[
  ['AI and university learning','Should university students use AI tools to assist learning? Explain your view and give practical suggestions.','观点—两个理由—具体建议。'],
  ['Effective study habits','Discuss why effective study habits matter at university and how students can develop them.','重要性—具体例子—行动建议。'],
@@ -2808,7 +2781,7 @@ function putPractice(id,r){var all=Object.assign(Object.create(null),S.practiceR
 function getPractice(id){return (S.practiceRecords||{})[id];}
 function listPractice(kind){return Object.keys(S.practiceRecords||{}).filter(function(k){return getPractice(k).kind===kind;}).sort(function(a,b){return getPractice(b).updated-getPractice(a).updated;});}
 function centerRow(title,sub,call){return '<button class="center-row" onclick="'+call+'"><b>'+esc(title)+'</b><span>'+esc(sub)+'</span></button>';}
-function vocabCenter(){var el=document.getElementById('vocabCenterBody');if(!el)return;el.innerHTML='<p class="daily-note">听读写独立记录；优先到期词和真题词。</p><div class="daily-metrics"><div><b>'+wrongDue().length+'</b><span>词汇到期</span></div><div><b>'+examTrainingPool().length+'</b><span>真题标记</span></div><div><b>'+hearingCounts().due+'</b><span>听力到期</span></div></div>'+[['自适应词汇','看词辨义',"App.startQuiz('normal')"],['看义拼写','拼写专项',"App.startQuiz('spell')"],['真题词汇强化','基于已有真题标记',"App.startExamTraining()"],['词汇错题','间隔复习',"App.go('wrongbook')"],['听力薄弱词','独立听觉复习',"App.startHearing('listen',true)"],['私人错题导入','文本 / TSV / JSON',"App.go('privateimport')"]].map(function(x){return centerRow(x[0],x[1],x[2]);}).join('');}
+function vocabCenter(){var el=document.getElementById('vocabCenterBody');if(!el)return;el.innerHTML='<p class="daily-note">听读写独立记录；优先到期词和真题词。</p><div class="daily-metrics"><div><b>'+wrongDue().length+'</b><span>词汇到期</span></div><div><b>'+examTrainingPool().length+'</b><span>真题标记</span></div><div><b>'+hearingCounts().due+'</b><span>听力到期</span></div></div>'+[['自适应词汇','看词辨义',"App.startQuiz('normal')"],['看义拼写','拼写专项',"App.startQuiz('spell')"],['客观看词辨义','选择正确中文释义',"App.openObjective('recognition')"],['熟词僻义与语境','原创句中义专项',"App.openObjective('context')"],['真题词库','按年份、套卷和题型筛选',"App.go('examcenter')"],['词汇错题','间隔复习',"App.go('wrongbook')"],['听力薄弱词','独立听觉复习',"App.startHearing('listen',true)"],['私人错题导入','文本 / TSV / JSON',"App.go('privateimport')"]].map(function(x){return centerRow(x[0],x[1],x[2]);}).join('');}
 function stopWorkClock(){if(workClock!==null){clearInterval(workClock);workClock=null;}}
 function writingHome(){stopWorkClock();workId='';workList=listPractice('writing');document.getElementById('writingBody').innerHTML='<p class="daily-note">先写，再检查，再重写。每两三天做一次30分钟训练。</p>'+prompts.map(function(p,i){return centerRow(p[0],'原创作文训练 · 120—180词','App.newWriting('+i+')');}).join('')+centerRow('自定义作文题','粘贴自己的题目','App.newWriting(-1)')+'<h3 class="sec-title">我的草稿与订正</h3>'+workList.map(function(k,i){var r=getPractice(k);return centerRow(r.title,countEssay(r.text)+' 词 · '+(r.finished?'已提交':'草稿')+' · '+r.revisions.length+' 个版本','App.resumeWriting('+i+')');}).join('');}
 function newWriting(i){var p=prompts[i],title=p?p[0]:prompt('输入英文作文题干');if(!title||!title.trim())return;var id='w-'+skillId();if(putPractice(id,{kind:'writing',title:title.slice(0,500),text:'',notes:'',started:0,finished:0,revisions:[]})){workId=id;showWriting();}}
@@ -2825,25 +2798,171 @@ function readingHome(){readData=null;readId='';readAnswers={};readList=listPract
 function readLocalFile(inp,id){var f=inp.files&&inp.files[0];if(!f||f.size>100000){toast('请选择100KB以内的文本');return;}var r=new FileReader();r.onload=function(){var e=document.getElementById(id);if(e)e.value=String(r.result||'');};r.onerror=function(){toast('读取失败');};r.readAsText(f);}
 function copyReadingFormat(){copyLocalText(JSON.stringify(readingSample,null,2));}
 function importReading(){var raw=document.getElementById('readInput').value.trim();if(!raw)return;try{var d=raw[0]==='{'?parseReading(raw):parseReading(JSON.stringify({title:prompt('资料名称','本地阅读')||'本地阅读',paragraphs:raw.split(/\n+/).filter(function(v){return v.trim();}),questions:[]}));var id='r-'+skillId(),s=JSON.stringify(d);if(s.length>100000)throw Error('资料过长');if(putPractice(id,{kind:'reading',title:d.title,text:s,notes:'',started:ts(),finished:0,revisions:[]})){readData=d;readId=id;readAnswers={};showReading();}}catch(e){toast('导入失败：'+e.message);}}
-function sampleReading(){readId='';readData=readingSample;readAnswers={};showReading();}
+function sampleReading(){readId='';readData=readingSample;readAnswers={};sampleAttempt=skillId();showReading();}
 function resumeReading(i){var id=readList[i],r=getPractice(id);if(!r)return;try{readData=parseReading(r.text);readId=id;readAnswers={};try{readAnswers=JSON.parse(r.notes||'{}')||{};}catch(e){}showReading();}catch(e){toast('无法读取资料');}}
 function showReading(){var d=readData;if(!d)return;document.getElementById('readingBody').innerHTML='<button class="link-btn" onclick="App.go(\'reading\')">返回资料列表</button><h3>'+esc(d.title)+'</h3><p class="daily-note">'+esc(d.source)+'</p>'+d.paragraphs.map(function(p,i){return '<article class="reading-para"><h4>第 '+(i+1)+' 段</h4><p lang="en">'+esc(p.en)+'</p>'+(p.zh?'<details><summary>中文译文</summary><p>'+esc(p.zh)+'</p></details>':'')+'</article>';}).join('')+'<div class="listen-actions"><input id="readWord" class="practice-inline" placeholder="输入生词或短语"><button class="btn btn-ghost" onclick="App.addReadWord()">加入本机词汇</button></div>'+d.questions.map(function(q,i){var chosen=readAnswers[i],done=Number.isInteger(chosen)&&chosen>=0&&chosen<=3;return '<div class="reading-question"><b>'+(i+1)+'. '+esc(q.stem)+'</b>'+q.options.map(function(v,j){return '<button class="btn btn-ghost hearing-option" '+(done?'disabled':'')+' onclick="App.answerReading('+i+','+j+')">'+String.fromCharCode(65+j)+'. '+esc(v)+'</button>';}).join('')+(done?'<div class="skill-mini"><b>'+(chosen===q.answer?'正确':'错误')+' · 你的选择 '+String.fromCharCode(65+chosen)+' · 正确答案 '+String.fromCharCode(65+q.answer)+'</b><p>答案出处：第 '+q.paragraph+' 段</p><p lang="en">'+esc(q.evidence||d.paragraphs[q.paragraph-1].en)+'</p><p>'+esc(d.paragraphs[q.paragraph-1].zh||'未提供中文译文')+'</p><p>'+esc(q.explanation)+'</p></div>':'')+'</div>';}).join('')+(d.questions.length?'':'<p class="daily-note">未提供题目，仅供精读。</p>');}
-function answerReading(i,j){if(!readData||!readData.questions[i]||!Number.isInteger(j)||j<0||j>3||Number.isInteger(readAnswers[i]))return;readAnswers[i]=j;if(readId){var r=getPractice(readId);if(!putPractice(readId,Object.assign({},r,{notes:JSON.stringify(readAnswers)}))){delete readAnswers[i];return;}}showReading();}
+function answerReading(i,j){if(!readData||!readData.questions[i]||!Number.isInteger(j)||j<0||j>3||Number.isInteger(readAnswers[i]))return;readAnswers[i]=j;if(readId){var r=getPractice(readId);if(!putPractice(readId,Object.assign({},r,{notes:JSON.stringify(readAnswers)}))){delete readAnswers[i];return;}}recordObjective('reading:'+String(readId||sampleAttempt||'sample')+':'+i,'passage',j===readData.questions[i].answer,'passage:'+String(readId||sampleAttempt||'sample')+':'+i);showReading();}
 function addReadWord(){var el=document.getElementById('readWord'),word=el.value.trim();if(!word)return;try{var r=prepareExamSync(S,EXAM_BASE,{schema:1,entries:parsePrivateInput(word)},ts(),'manual');if(r.changed)persistExam(r.state);toast('新增待复习 '+(r.added||0)+' · 跳过 '+(r.skipped||0));el.value='';}catch(e){toast('导入失败：'+e.message);}}
 function closeMedia(){var p=document.getElementById('localMedia');if(p){p.pause();p.removeAttribute('src');p.load();}if(mediaURL){URL.revokeObjectURL(mediaURL);mediaURL='';}loopOn=false;}
-function audioCenter(){closeMedia();document.getElementById('audioCenterBody').innerHTML='<p class="daily-note">选择合法取得的录音；在本机播放，不上传。字幕需要自行粘贴，暂不自动对齐。离开页面后需重新选音频和原文。</p><input type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg" onchange="App.loadMedia(this)"><p id="mediaName" role="status">尚未选择录音</p><audio id="localMedia" controls preload="metadata" style="width:100%" ontimeupdate="App.mediaTick()" onerror="App.mediaError()"></audio><label>语速 <select onchange="App.mediaRate(this.value)"><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option></select></label><div class="listen-actions"><button class="btn btn-ghost" onclick="App.mediaMark(\'a\')">标记A</button><button class="btn btn-ghost" onclick="App.mediaMark(\'b\')">标记B</button></div><p id="mediaMarks">A — / B —</p><button id="mediaLoop" class="btn btn-primary wide" onclick="App.mediaLoop()">开启A-B循环</button><label>原文（手动粘贴）</label><textarea id="mediaTranscript" class="practice-text" rows="6"></textarea><button class="btn btn-ghost wide" onclick="App.mediaTranscript()">查看分句原文</button><div id="mediaLines"></div><label>听写笔记</label><textarea id="mediaDictation" class="practice-text" rows="6"></textarea><button class="btn btn-ghost wide" onclick="App.mediaCompare()">对照原文与听写</button><div id="mediaFeedback"></div>';}
+function audioCenter(){closeMedia();document.getElementById('audioCenterBody').innerHTML='<p class="daily-note">选择合法取得的录音；在本机播放，不上传。字幕需要自行粘贴，暂不自动对齐。离开页面后需重新选音频和原文。</p><input type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg" onchange="App.loadMedia(this)"><p id="mediaName" role="status">尚未选择录音</p><audio id="localMedia" controls preload="metadata" style="width:100%" ontimeupdate="App.mediaTick()" onerror="App.mediaError()"></audio><label>语速 <select onchange="App.mediaRate(this.value)"><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option></select></label><div class="listen-actions"><button class="btn btn-ghost" onclick="App.mediaMark(\'a\')">标记A</button><button class="btn btn-ghost" onclick="App.mediaMark(\'b\')">标记B</button></div><p id="mediaMarks">A — / B —</p><button id="mediaLoop" class="btn btn-primary wide" onclick="App.mediaLoop()">开启A-B循环</button><label>原文（手动粘贴）</label><textarea id="mediaTranscript" class="practice-text" rows="6"></textarea><button class="btn btn-ghost wide" onclick="App.mediaTranscript()">查看分句原文</button><div id="mediaLines"></div><div id="timedCaptionPanel"></div><label>听写笔记</label><textarea id="mediaDictation" class="practice-text" rows="6"></textarea><button class="btn btn-ghost wide" onclick="App.mediaCompare()">对照原文与听写</button><div id="mediaFeedback"></div>';}
 function loadMedia(inp){var f=inp.files&&inp.files[0],p=document.getElementById('localMedia');if(!f||!p)return;closeMedia();loopA=0;loopB=0;mediaURL=URL.createObjectURL(f);p.src=mediaURL;document.getElementById('mediaName').textContent=f.name;document.getElementById('mediaMarks').textContent='A — / B —';document.getElementById('mediaLoop').textContent='开启A-B循环';}
 function mediaError(){if(mediaURL)document.getElementById('mediaName').textContent='无法播放，请检查文件格式';}
 function mediaRate(v){var p=document.getElementById('localMedia');if(p&&[.75,1,1.25,1.5].indexOf(Number(v))>=0)p.playbackRate=Number(v);}
 function mediaMark(v){var p=document.getElementById('localMedia');if(!p||!mediaURL||!Number.isFinite(p.duration))return;if(v==='a')loopA=p.currentTime;else loopB=p.currentTime;loopOn=false;document.getElementById('mediaMarks').textContent='A '+loopA.toFixed(1)+'秒 / B '+loopB.toFixed(1)+'秒';document.getElementById('mediaLoop').textContent='开启A-B循环';}
 function mediaLoop(){var p=document.getElementById('localMedia');if(!p||!mediaURL||loopB<=loopA+.2||loopB>p.duration){toast('请先标记有效的A、B时间');return;}loopOn=!loopOn;document.getElementById('mediaLoop').textContent=loopOn?'关闭A-B循环':'开启A-B循环';if(loopOn){p.currentTime=loopA;var pr=p.play();if(pr&&pr.catch)pr.catch(function(){toast('请手动播放');});}}
-function mediaTick(){var p=document.getElementById('localMedia');if(loopOn&&p&&p.currentTime>=loopB)p.currentTime=loopA;}
+function mediaTick(){var p=document.getElementById('localMedia');if(loopOn&&p&&p.currentTime>=loopB)p.currentTime=loopA;captionTick();}
 function mediaTranscript(){document.getElementById('mediaLines').innerHTML=document.getElementById('mediaTranscript').value.split(/\n+/).filter(function(v){return v.trim();}).map(function(v,i){return '<details><summary>第 '+(i+1)+' 行（手动定位）</summary><p>'+esc(v)+'</p></details>';}).join('');}
 function mediaCompare(){var a=document.getElementById('mediaTranscript').value,b=document.getElementById('mediaDictation').value;if(!a.trim()||!b.trim()){toast('请填写原文和听写');return;}var norm=function(s){return (s.toLowerCase().match(/[a-z]+(?:'[a-z]+)*/g)||[]).join(' ');};document.getElementById('mediaFeedback').innerHTML='<div class="skill-mini"><p>'+(norm(a)===norm(b)?'英文词序一致（忽略标点与大小写）':'文本有差异，请对照订正')+'</p><h4>原文</h4><p class="preserve">'+esc(a)+'</p><h4>听写</h4><p class="preserve">'+esc(b)+'</p></div>';}
+
+
+function lookupKey(s){return String(s||'').trim().toLowerCase().replace(/[’‘]/g,"'").replace(/\s+/g,' ');}
+function morphology(q){
+ q=lookupKey(q);if(!/^[a-z]+$/.test(q))return [];var out=[],add=function(x){if(x&&x.length>=2&&x!==q&&!out.includes(x))out.push(x);};
+ var irr={went:['go'],gone:['go'],was:['be'],were:['be'],been:['be'],is:['be'],are:['be'],did:['do'],done:['do'],had:['have'],children:['child'],people:['person'],men:['man'],women:['woman'],teeth:['tooth'],feet:['foot'],mice:['mouse'],better:['good','well'],best:['good','well'],worse:['bad','badly'],worst:['bad','badly'],took:['take'],taken:['take'],saw:['see'],seen:['see'],thought:['think'],bought:['buy'],brought:['bring'],wrote:['write'],written:['write'],ran:['run'],swam:['swim'],swum:['swim'],made:['make'],said:['say'],found:['find'],felt:['feel'],kept:['keep'],left:['leave'],lost:['lose'],met:['meet'],held:['hold'],caught:['catch'],taught:['teach'],grew:['grow'],grown:['grow'],knew:['know'],known:['know'],led:['lead'],stood:['stand'],understood:['understand'],chose:['choose'],chosen:['choose'],spoke:['speak'],spoken:['speak'],gave:['give'],given:['give'],ate:['eat'],eaten:['eat'],drank:['drink'],drunk:['drink'],drove:['drive'],driven:['drive'],broke:['break'],broken:['break']};
+ (irr[q]||[]).forEach(add);
+ if(/(?:ies|ied)$/.test(q))add(q.slice(0,-3)+'y');
+ if(/ves$/.test(q)){add(q.slice(0,-3)+'f');add(q.slice(0,-3)+'fe');}
+ if(/(?:ing|ed|er|est)$/.test(q)){var suffix=q.match(/(?:ing|ed|er|est)$/)[0],root=q.slice(0,-suffix.length);add(root);add(root+'e');if(/([b-df-hj-np-tv-z])\1$/.test(root))add(root.slice(0,-1));}
+ if(/es$/.test(q))add(q.slice(0,-2));if(/s$/.test(q)&&!/ss$/.test(q))add(q.slice(0,-1));return out;
+}
+function lookupRanked(q,pool,limit){
+ q=lookupKey(q);if(!q)return [];var candidates=new Set(morphology(q)),out=[];
+ pool.forEach(function(w){
+  var k=lookupKey(w.w),rank=99,label='',e=w.exam||{},forms=e.forms||[],phr=(w.ph||[]).concat(w.co||[]),contains=function(v){return lookupKey(v).includes(q);};
+  if(k===q){rank=0;label='精确词条';}
+  else if(forms.some(function(f){return lookupKey(f)===q;})){rank=1;label='已有来源记录的词形';}
+  else if(candidates.has(k)){rank=2;label='可能的原形 · 规则推测';}
+  else if(phr.some(function(p){return lookupKey(p.p)===q;})){rank=3;label='短语精确匹配';}
+  else if(k.startsWith(q)){rank=4;label='词头匹配';}
+  else if(phr.some(function(p){return contains(p.p)||contains(p.t);})||(e.notes||[]).some(contains)){rank=5;label='搭配或真题备注匹配';}
+  else if((e.meanings||[]).some(function(m){return contains(m.t);})){rank=6;label='真题义项匹配';}
+  else if(k.includes(q)||contains(w.ipa)||(w.m||[]).some(function(m){return contains(m.t);})||contains(w.en)){rank=7;label='普通释义匹配';}
+  if(rank<99)out.push({w:w,rank:rank,label:label});
+ });return out.sort(function(x,y){return x.rank-y.rank||x.w.w.length-y.w.w.length||x.w.w.localeCompare(y.w.w);}).slice(0,limit||60);
+}
+function examSourceMeta(s){
+ s=String(s||'');var d=s.match(/((?:19|20)\d{2})\s*(?:年|[.\-/])\s*(\d{1,2})\s*月?/),lv=s.match(/四级|六级|CET[- ]?[46]/i),set=s.match(/第\s*([123一二三])\s*套/i),qs=s.match(/(?:Q|题号)\s*(\d{1,2})/i),type='';
+ if(/听力|listening/i.test(s))type='听力';
+ else if(/写作|作文|writing/i.test(s))type='写作';
+ else if(/翻译|translation/i.test(s))type='翻译';
+ else if(/选词填空|banked cloze/i.test(s))type='选词填空';
+ else if(/段落匹配|matching/i.test(s))type='段落匹配';
+ else if(/仔细阅读|careful reading/i.test(s))type='仔细阅读';
+ else if(qs){var n=+qs[1];if(n>=26&&n<=35)type='选词填空';else if(n>=36&&n<=45)type='段落匹配';else if(n>=46&&n<=55)type='仔细阅读';else if(n>=1&&n<=25)type='听力';}
+ else if(/阅读|reading/i.test(s))type='阅读';
+ var map={'一':1,'二':2,'三':3},level=lv?(/四级|4/i.test(lv[0])?4:6):0;
+ return {year:d&&+d[2]>=1&&+d[2]<=12?+d[1]:0,month:d&&+d[2]>=1&&+d[2]<=12?+d[2]:0,level:level,set:set?(map[set[1]]||+set[1]):0,type:type||'未标注',raw:s};
+}
+function sourceMatch(m,f){return (!f.year||m.year===+f.year)&&(!f.month||m.month===+f.month)&&(!f.level||m.level===+f.level)&&(!f.set||m.set===+f.set)&&(!f.type||m.type===f.type);}
+function wordSourceRows(pool,f){
+ return pool.map(function(w){var sources=(w.exam&&w.exam.sources||[]).map(examSourceMeta),matches=sources.filter(function(m){return sourceMatch(m,f);}),papers=new Set(matches.filter(function(m){return m.year&&m.month&&m.level&&m.set;}).map(function(m){return [m.year,m.month,m.level,m.set].join('-');}));return {w:w,sources:matches,papers:papers.size};}).filter(function(x){return x.sources.length;}).sort(function(x,y){return y.papers-x.papers||x.w.w.localeCompare(y.w.w);});
+}
+function dateKeyLocal(t){var d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function weeklyEvidence(events,now){
+ var modes=['recognition','listen','spell','dictation','context','passage','read'],days=[],all={};
+ modes.forEach(function(m){all[m]={n:0,ok:0};});
+ for(var i=6;i>=0;i--){var d=new Date(now);d.setHours(0,0,0,0);d.setDate(d.getDate()-i);var row={date:dateKeyLocal(d.getTime()),modes:{}};modes.forEach(function(m){row.modes[m]={n:0,ok:0};});days.push(row);}
+ var map=new Map(days.map(function(d){return [d.date,d];}));
+ Object.values(events||{}).forEach(function(e){if(!e||e.deleted||!modes.includes(e.mode)||!Number.isFinite(e.at)||e.at>now||typeof e.ok!=='boolean')return;var d=map.get(dateKeyLocal(e.at));if(!d)return;d.modes[e.mode].n++;all[e.mode].n++;if(e.ok){d.modes[e.mode].ok++;all[e.mode].ok++;}});
+ return {days:days,all:all};
+}
+function weakEvidence(all,min){return ['recognition','listen','spell','dictation','context','passage'].filter(function(m){return all[m]&&all[m].n>=min;}).sort(function(a,b){return all[a].ok/all[a].n-all[b].ok/all[b].n||all[b].n-all[a].n;})[0]||'';}
+function parseCueTime(s){var m=String(s).trim().match(/^(?:(\d{1,3}):)?(\d{1,2}):(\d{2})[.,](\d{1,3})$/);if(!m||+m[2]>=60||+m[3]>=60)return NaN;return (+m[1]||0)*3600+(+m[2])*60+(+m[3])+(+m[4])/Math.pow(10,m[4].length);}
+function parseTimedCaptions(raw){
+ raw=String(raw||'').replace(/^\uFEFF/,'').replace(/\r/g,'').trim();if(raw.length>500000)throw Error('字幕文件过长');
+ var cues=[];raw.split(/\n\s*\n/).forEach(function(b){var l=b.split('\n'),i=l.findIndex(function(x){return x.includes('-->');});if(i<0)return;var parts=l[i].split('-->'),start=parseCueTime(parts[0]),end=parseCueTime(parts[1].trim().split(/\s+/)[0]),text=l.slice(i+1).join('\n').trim();if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start||!text)throw Error('时间轴或字幕内容不合法');cues.push({start:start,end:end,text:text});});if(!cues.length||cues.length>10000)throw Error('未识别有效 SRT / VTT 字幕');return cues.sort(function(a,b){return a.start-b.start||a.end-b.end;});
+}
+function captionAt(cues,t){for(var i=cues.length-1;i>=0;i--)if(cues[i].start<=t&&t<cues[i].end)return i;return -1;}
+
+
+/* V1.2: evidence-driven diagnosis, source index, smart lookup and timed subtitles. */
+var resourceCatalog=[{"year":2026,"month":6,"level":4,"pdf":3,"word":0,"answers":1,"audio":0,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%9B%9B%E7%BA%A7%E7%9C%9F%E9%A2%98/2026.06"},{"year":2025,"month":12,"level":4,"pdf":3,"word":0,"answers":3,"audio":0,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%9B%9B%E7%BA%A7%E7%9C%9F%E9%A2%98/2025.12"},{"year":2025,"month":6,"level":4,"pdf":6,"word":0,"answers":6,"audio":1,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%9B%9B%E7%BA%A7%E7%9C%9F%E9%A2%98/2025.06"},{"year":2024,"month":12,"level":4,"pdf":3,"word":0,"answers":6,"audio":2,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%9B%9B%E7%BA%A7%E7%9C%9F%E9%A2%98/2024.12"},{"year":2024,"month":6,"level":4,"pdf":6,"word":0,"answers":6,"audio":2,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%9B%9B%E7%BA%A7%E7%9C%9F%E9%A2%98/2024.06"},{"year":2023,"month":12,"level":4,"pdf":6,"word":0,"answers":6,"audio":2,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%9B%9B%E7%BA%A7%E7%9C%9F%E9%A2%98/2023.12"},{"year":2023,"month":6,"level":4,"pdf":6,"word":0,"answers":6,"audio":3,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%9B%9B%E7%BA%A7%E7%9C%9F%E9%A2%98/2023.06"},{"year":2023,"month":3,"level":4,"pdf":2,"word":0,"answers":2,"audio":0,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%9B%9B%E7%BA%A7%E7%9C%9F%E9%A2%98/2023.03"},{"year":2022,"month":12,"level":4,"pdf":3,"word":0,"answers":3,"audio":0,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%9B%9B%E7%BA%A7%E7%9C%9F%E9%A2%98/2022.12"},{"year":2022,"month":9,"level":4,"pdf":2,"word":0,"answers":2,"audio":0,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%9B%9B%E7%BA%A7%E7%9C%9F%E9%A2%98/2022.09"},{"year":2022,"month":6,"level":4,"pdf":3,"word":0,"answers":3,"audio":0,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%9B%9B%E7%BA%A7%E7%9C%9F%E9%A2%98/2022.06"},{"year":2021,"month":12,"level":4,"pdf":3,"word":0,"answers":3,"audio":0,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%9B%9B%E7%BA%A7%E7%9C%9F%E9%A2%98/2021.12"},{"year":2021,"month":6,"level":4,"pdf":3,"word":0,"answers":3,"audio":0,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%9B%9B%E7%BA%A7%E7%9C%9F%E9%A2%98/2021.06"},{"year":2020,"month":12,"level":4,"pdf":3,"word":0,"answers":3,"audio":0,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%9B%9B%E7%BA%A7%E7%9C%9F%E9%A2%98/2020.12"},{"year":2020,"month":9,"level":4,"pdf":3,"word":0,"answers":2,"audio":0,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%9B%9B%E7%BA%A7%E7%9C%9F%E9%A2%98/2020.09"},{"year":2020,"month":7,"level":4,"pdf":1,"word":0,"answers":1,"audio":0,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%9B%9B%E7%BA%A7%E7%9C%9F%E9%A2%98/2020.07"},{"year":2019,"month":12,"level":4,"pdf":3,"word":3,"answers":3,"audio":0,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%9B%9B%E7%BA%A7%E7%9C%9F%E9%A2%98/2019.12"},{"year":2019,"month":6,"level":4,"pdf":3,"word":3,"answers":3,"audio":0,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%9B%9B%E7%BA%A7%E7%9C%9F%E9%A2%98/2019.06"},{"year":2018,"month":12,"level":4,"pdf":3,"word":3,"answers":3,"audio":0,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%9B%9B%E7%BA%A7%E7%9C%9F%E9%A2%98/2018.12"},{"year":2018,"month":6,"level":4,"pdf":3,"word":3,"answers":3,"audio":0,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%9B%9B%E7%BA%A7%E7%9C%9F%E9%A2%98/2018.06"},{"year":2017,"month":12,"level":4,"pdf":3,"word":3,"answers":3,"audio":0,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%9B%9B%E7%BA%A7%E7%9C%9F%E9%A2%98/2017.12"},{"year":2017,"month":6,"level":4,"pdf":3,"word":3,"answers":3,"audio":0,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%9B%9B%E7%BA%A7%E7%9C%9F%E9%A2%98/2017.06"},{"year":2016,"month":12,"level":4,"pdf":3,"word":3,"answers":3,"audio":0,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%9B%9B%E7%BA%A7%E7%9C%9F%E9%A2%98/2016.12"},{"year":2016,"month":6,"level":4,"pdf":3,"word":3,"answers":3,"audio":0,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%9B%9B%E7%BA%A7%E7%9C%9F%E9%A2%98/2016.06"},{"year":2015,"month":12,"level":4,"pdf":3,"word":3,"answers":3,"audio":0,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%9B%9B%E7%BA%A7%E7%9C%9F%E9%A2%98/2015.12"},{"year":2015,"month":6,"level":4,"pdf":3,"word":3,"answers":3,"audio":0,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%9B%9B%E7%BA%A7%E7%9C%9F%E9%A2%98/2015.06"},{"year":2014,"month":12,"level":4,"pdf":3,"word":3,"answers":6,"audio":0,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%9B%9B%E7%BA%A7%E7%9C%9F%E9%A2%98/2014.12"},{"year":2014,"month":6,"level":4,"pdf":3,"word":3,"answers":6,"audio":0,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%9B%9B%E7%BA%A7%E7%9C%9F%E9%A2%98/2014.06"},{"year":2026,"month":6,"level":6,"pdf":3,"word":0,"answers":3,"audio":1,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%85%AD%E7%BA%A7%E7%9C%9F%E9%A2%98/2026.06"},{"year":2025,"month":12,"level":6,"pdf":3,"word":0,"answers":3,"audio":2,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%85%AD%E7%BA%A7%E7%9C%9F%E9%A2%98/2025.12"},{"year":2025,"month":6,"level":6,"pdf":3,"word":0,"answers":3,"audio":1,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%85%AD%E7%BA%A7%E7%9C%9F%E9%A2%98/2025.06"},{"year":2024,"month":12,"level":6,"pdf":3,"word":0,"answers":3,"audio":3,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%85%AD%E7%BA%A7%E7%9C%9F%E9%A2%98/2024.12"},{"year":2024,"month":6,"level":6,"pdf":0,"word":3,"answers":3,"audio":0,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%85%AD%E7%BA%A7%E7%9C%9F%E9%A2%98/2024.06"},{"year":2023,"month":12,"level":6,"pdf":3,"word":0,"answers":2,"audio":0,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%85%AD%E7%BA%A7%E7%9C%9F%E9%A2%98/2023.12"},{"year":2023,"month":6,"level":6,"pdf":3,"word":0,"answers":3,"audio":3,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%85%AD%E7%BA%A7%E7%9C%9F%E9%A2%98/2023.06"},{"year":2022,"month":12,"level":6,"pdf":3,"word":0,"answers":3,"audio":3,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%85%AD%E7%BA%A7%E7%9C%9F%E9%A2%98/2022.12"},{"year":2022,"month":9,"level":6,"pdf":1,"word":0,"answers":1,"audio":1,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%85%AD%E7%BA%A7%E7%9C%9F%E9%A2%98/2022.09"},{"year":2022,"month":6,"level":6,"pdf":3,"word":3,"answers":3,"audio":1,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%85%AD%E7%BA%A7%E7%9C%9F%E9%A2%98/2022.06"},{"year":2021,"month":6,"level":6,"pdf":3,"word":3,"answers":3,"audio":0,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%85%AD%E7%BA%A7%E7%9C%9F%E9%A2%98/2021.06"},{"year":2020,"month":12,"level":6,"pdf":3,"word":3,"answers":3,"audio":0,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%85%AD%E7%BA%A7%E7%9C%9F%E9%A2%98/2020.12"},{"year":2020,"month":9,"level":6,"pdf":2,"word":3,"answers":3,"audio":0,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%85%AD%E7%BA%A7%E7%9C%9F%E9%A2%98/2020.09"},{"year":2020,"month":7,"level":6,"pdf":1,"word":1,"answers":1,"audio":0,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%85%AD%E7%BA%A7%E7%9C%9F%E9%A2%98/2020.07"},{"year":2019,"month":12,"level":6,"pdf":3,"word":3,"answers":3,"audio":0,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%85%AD%E7%BA%A7%E7%9C%9F%E9%A2%98/2019.12"},{"year":2019,"month":6,"level":6,"pdf":3,"word":3,"answers":3,"audio":0,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%85%AD%E7%BA%A7%E7%9C%9F%E9%A2%98/2019.06"},{"year":2018,"month":12,"level":6,"pdf":3,"word":3,"answers":3,"audio":0,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%85%AD%E7%BA%A7%E7%9C%9F%E9%A2%98/2018.12"},{"year":2018,"month":6,"level":6,"pdf":3,"word":3,"answers":3,"audio":0,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%85%AD%E7%BA%A7%E7%9C%9F%E9%A2%98/2018.06"},{"year":2017,"month":12,"level":6,"pdf":3,"word":3,"answers":3,"audio":0,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%85%AD%E7%BA%A7%E7%9C%9F%E9%A2%98/2017.12"},{"year":2017,"month":6,"level":6,"pdf":3,"word":3,"answers":3,"audio":0,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%85%AD%E7%BA%A7%E7%9C%9F%E9%A2%98/2017.06"},{"year":2016,"month":12,"level":6,"pdf":3,"word":3,"answers":3,"audio":0,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%85%AD%E7%BA%A7%E7%9C%9F%E9%A2%98/2016.12"},{"year":2016,"month":6,"level":6,"pdf":3,"word":3,"answers":3,"audio":0,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%85%AD%E7%BA%A7%E7%9C%9F%E9%A2%98/2016.06"},{"year":2015,"month":12,"level":6,"pdf":3,"word":3,"answers":3,"audio":0,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%85%AD%E7%BA%A7%E7%9C%9F%E9%A2%98/2015.12"},{"year":2015,"month":6,"level":6,"pdf":3,"word":3,"answers":3,"audio":0,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%85%AD%E7%BA%A7%E7%9C%9F%E9%A2%98/2015.06"},{"year":2014,"month":6,"level":6,"pdf":3,"word":3,"answers":3,"audio":0,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%85%AD%E7%BA%A7%E7%9C%9F%E9%A2%98/2014.06"},{"year":2013,"month":12,"level":6,"pdf":3,"word":3,"answers":3,"audio":0,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%85%AD%E7%BA%A7%E7%9C%9F%E9%A2%98/2013.12"},{"year":2013,"month":6,"level":6,"pdf":3,"word":3,"answers":3,"audio":0,"url":"https://github.com/0609x/CET46-Resources/tree/main/%E5%85%AD%E7%BA%A7%E7%9C%9F%E9%A2%98/2013.06"}];
+var modeLabels={recognition:'客观看词辨义',listen:'听音辨义',spell:'看义拼写',dictation:'听音拼写',context:'语境词义',passage:'篇章阅读',read:'认识自评'};
+var modeActions={recognition:"App.openObjective('recognition')",listen:"App.startHearing('listen',false)",spell:"App.startQuiz('spell')",dictation:"App.startHearing('dictation',false)",context:"App.openObjective('context')",passage:"App.go('reading')"};
+function scoreText(x){return x&&x.n?Math.round(x.ok/x.n*100)+'%':'未测';}
+function renderDiagnostic(){
+ var el=document.getElementById('diagnosticBody');if(!el)return;var w=weeklyEvidence(S.skillEvents,ts()),weak=weakEvidence(w.all,5);
+ el.innerHTML='<p class="daily-note">近7个本地自然日 · 实际作答次数（含复练）。未测不记0分；自评与客观测试分开，写作/翻译暂无客观能力评分。</p><div class="diag-summary">'+Object.keys(modeLabels).map(function(m){var x=w.all[m];return '<div class="diag-item"><span>'+modeLabels[m]+'</span><b>'+scoreText(x)+'</b><small>'+x.ok+'/'+x.n+' 次'+(x.n>0&&x.n<5?' · 样本少':'')+'</small></div>';}).join('')+'</div><p class="daily-note">'+(weak?'优先强化：'+modeLabels[weak]+'（本期样本至少5次，观察正确率，不等于官方分数）':'客观专项样本尚不足5次，建议先完成专项测试。')+'</p>'+(weak?'<button class="btn btn-primary wide" onclick="'+modeActions[weak]+'">练习当前薄弱项</button>':'<button class="btn btn-primary wide" onclick="App.openObjective(\'recognition\')">开始客观辨义测试</button>')+'<h3>近七天学习效果</h3><p class="daily-note">每格为答对/作答次数，— 表示无记录。</p><div class="diag-scroll"><table class="diag-table"><thead><tr><th>日期</th>'+Object.keys(modeLabels).map(function(m){return '<th>'+modeLabels[m]+'</th>';}).join('')+'</tr></thead><tbody>'+w.days.map(function(d){return '<tr><th>'+d.date.slice(5)+'</th>'+Object.keys(modeLabels).map(function(m){var x=d.modes[m];return '<td>'+(x.n?x.ok+'/'+x.n:'—')+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div><h3>专项正确率趋势</h3><label for="trendMode">选择能力</label><select id="trendMode" onchange="App.renderTrend(this.value)">'+Object.keys(modeLabels).map(function(m){return '<option value="'+m+'">'+modeLabels[m]+'</option>';}).join('')+'</select><div id="trendBody"></div>';
+ renderTrend('recognition');
+}
+function renderTrend(mode){
+ var el=document.getElementById('trendBody');if(!el||!modeLabels[mode])return;var d=weeklyEvidence(S.skillEvents,ts()).days;el.innerHTML='<div class="trend-grid">'+d.map(function(day){var x=day.modes[mode],pct=x.n?Math.round(x.ok/x.n*100):0;return '<div><b>'+scoreText(x)+'</b><div class="trend-track">'+(x.n?'<i style="height:'+pct+'%"></i>':'')+'</div><small>'+day.date.slice(5)+'</small><small>'+x.n+'题</small></div>';}).join('')+'</div>';
+}
+var contextBank=[
+ ['address','The committee must address the problems raised by students.',['处理','住址','演讲者','寄送'],'处理；address a problem 表示处理问题。'],
+ ['issue','The school issued a new statement yesterday.',['发布','问题','争论','收回'],'issue 作动词表示发布。'],
+ ['account','The report accounts for the unexpected change.',['解释','开户','忽略','记录账单'],'account for 在此处意为解释原因。'],
+ ['subject','The decision is subject to further review.',['须经','学科','主语','研究对象'],'be subject to 表示受……约束或须经……。'],
+ ['conduct','The researchers conducted a survey of college students.',['开展','行为','传导','指挥乐队'],'conduct a survey 意为开展调查。'],
+ ['figure','We need to figure out why the experiment failed.',['弄明白','数字','人物','图形'],'figure out 表示弄明白。'],
+ ['charge','The battery can hold a charge for several hours.',['电量','费用','指控','负责'],'此处 charge 表示电荷或电量。'],
+ ['present','The students presented their findings to the class.',['展示','礼物','现在的','出席'],'present findings 表示展示研究结果。'],
+ ['maintain','Some experts maintain that regular practice matters most.',['主张','维修','维持设备','储存'],'maintain that 表示坚持认为。'],
+ ['matter','The final result matters more than the number of hours studied.',['重要','物质','事项','故障'],'matter 作动词表示重要。']
+];
+var objective=null;
+function recordObjective(word,mode,ok,id){
+ var at=ts(),events=Object.assign(Object.create(null),S.skillEvents||{}),key=id||'objective:'+skillId();if(events[key]&&!events[key].deleted)return true;events[key]=skillEvent(word,mode,ok,at);var next=Object.assign({},S,{skillEvents:events});try{localStorage.setItem(LS,JSON.stringify(next));S=next;return true;}catch(e){toast('记录未保存，不能计分');return false;}
+}
+function openObjective(mode){
+ if(mode!=='recognition'&&mode!=='context')return;go('objective');
+ var pool=mode==='context'?contextBank.slice():hearingPool().filter(function(w){return hearingGloss(w);});
+ var idx=skillIndex()[mode],now=ts();
+ pool.sort(function(a,b){var ka=mode==='context'?a[0]:wordKey(a),kb=mode==='context'?b[0]:wordKey(b),x=idx[ka],y=idx[kb],rank=function(r){return r&&r.due<=now?0:!r?1:2;};return rank(x)-rank(y)||(x&&y?x.due-y.due:0);});
+ objective={mode:mode,queue:pool.slice(0,10),i:0,answered:0,ok:0,locked:false};showObjective();
+}
+function showObjective(){
+ var s=objective,el=document.getElementById('objectiveBody');if(!s||!el)return;
+ if(s.i>=s.queue.length){el.innerHTML='<h3>本轮完成</h3><p>'+s.ok+' / '+s.answered+' 题答对</p><p class="daily-note">仅统计已作答题目；原创语境练习不标作历年真题。</p><button class="btn btn-primary wide" onclick="App.go(\'dashboard\')">查看学习诊断</button>';return;}
+ var item=s.queue[s.i],isContext=s.mode==='context',prompt=isContext?item[1]:item.w;var options=isContext?shuffle(item[2].slice()):hearingChoices(item);
+ if(options.length!==4){s.i++;showObjective();return;}
+ s.answer=isContext?item[2][0]:hearingGloss(item);s.options=options;s.locked=false;
+ el.innerHTML='<div class="step-head"><b>'+modeLabels[s.mode]+'</b><span>'+(s.i+1)+' / '+s.queue.length+'</span></div><p class="daily-note">'+(isContext?'原创语境专项 · 判断加粗词的句中义':'客观看词辨义 · 不自动朗读答案')+'</p><div class="quiz-card"><div class="objective-prompt" lang="en">'+(isContext?esc(prompt).replace(new RegExp('\\b'+item[0]+'(?:s|ed|ing)?\\b','i'),function(x){return '<b>'+x+'</b>';}):esc(prompt))+'</div></div>'+options.map(function(g,i){return '<button class="btn btn-ghost hearing-option obj-option" onclick="App.answerObjective('+i+')">'+String.fromCharCode(65+i)+'. '+esc(g)+'</button>';}).join('')+'<div id="objectiveFeedback" aria-live="polite"></div><button id="objectiveNext" class="btn btn-ghost wide" onclick="App.nextObjective()">跳过（不计分）</button>';
+}
+function answerObjective(i){
+ var s=objective;if(!s||s.locked||!Number.isInteger(i)||i<0||i>=s.options.length)return;var item=s.queue[s.i],ok=s.options[i]===s.answer,key=s.mode==='context'?item[0]:wordKey(item);
+ if(!recordObjective(key,s.mode,ok))return;s.locked=true;s.answered++;if(ok)s.ok++;
+ document.querySelectorAll('.obj-option').forEach(function(b){b.disabled=true;});document.getElementById('objectiveFeedback').innerHTML='<div class="skill-mini"><b>'+(ok?'正确':'错误')+'</b><p>正确答案：'+esc(s.answer)+'</p>'+(s.mode==='context'?'<p>'+esc(item[3])+'</p>':'')+'</div>';document.getElementById('objectiveNext').textContent='下一题';
+}
+function nextObjective(){if(!objective)return;objective.i++;showObjective();}
+var examRows=[],sourceFilter={};
+function examCenter(){
+ var el=document.getElementById('examCenterBody');if(!el)return;
+ el.innerHTML='<h3>真题词汇来源</h3><p class="daily-note">按已有来源文字提取考次、套卷和题型；未标注不猜测。出现卷数仅来自当前词库记录，不代表完整历年考频。</p><div class="filter-grid"><label>级别<select id="srcLevel" onchange="App.filterExam()"><option value="">全部</option><option value="4">四级</option><option value="6">六级</option></select></label><label>年份<select id="srcYear" onchange="App.filterExam()"><option value="">全部</option>'+Array.from(new Set(resourceCatalog.map(function(c){return c.year;}))).sort(function(a,b){return b-a;}).map(function(y){return '<option>'+y+'</option>';}).join('')+'</select></label><label>月份<select id="srcMonth" onchange="App.filterExam()"><option value="">全部</option>'+[3,6,7,9,12].map(function(x){return '<option>'+x+'</option>';}).join('')+'</select></label><label>套卷<select id="srcSet" onchange="App.filterExam()"><option value="">全部</option><option>1</option><option>2</option><option>3</option></select></label><label>题型<select id="srcType" onchange="App.filterExam()"><option value="">全部</option>'+['听力','选词填空','段落匹配','仔细阅读','阅读','翻译','写作','未标注'].map(function(x){return '<option>'+x+'</option>';}).join('')+'</select></label></div><div id="sourceWords"></div><h3>历年资料索引</h3><p class="daily-note">外部项目索引列有55个考次；文件数量不是套数。仅收录目录入口，题目、答案和音频未逐份核对，不能标为正式入库。</p><p><a href="https://eol.nju.edu.cn/cet4/" target="_blank" rel="noopener noreferrer">南京大学四级自测（外部资源入口）</a> · <a href="https://github.com/0609x/CET46-Resources/blob/main/RIGHTS.md" target="_blank" rel="noopener noreferrer">资料权利说明</a></p><div id="sourceCatalog"></div>';
+ filterExam();
+}
+function filterExam(){
+ var val=function(id){var e=document.getElementById(id);return e?e.value:'';};sourceFilter={level:val('srcLevel'),year:val('srcYear'),month:val('srcMonth'),set:val('srcSet'),type:val('srcType')};examRows=wordSourceRows(ALL,sourceFilter);
+ var box=document.getElementById('sourceWords'),cat=document.getElementById('sourceCatalog');
+ if(box)box.innerHTML='<p>'+examRows.length+' 个符合条件的来源词条</p>'+(examRows.length?'<button class="btn btn-primary wide" onclick="App.trainSourceWords()">强化本筛选词汇（最多20词）</button>':'<p class="daily-note">此筛选范围暂未录入来源词条。</p>')+examRows.slice(0,100).map(function(r){return '<details class="source-word"><summary><b>'+esc(r.w.w)+'</b> · 已记录 '+r.papers+' 套明确套号</summary>'+examInfo(r.w)+'<p>'+r.sources.map(function(s){return esc(s.raw);}).join('；')+'</p></details>';}).join('')+(examRows.length>100?'<p class="daily-note">显示前100条，训练池含全部筛选词条。</p>':'');
+ var rows=resourceCatalog.filter(function(x){return (!sourceFilter.level||x.level===+sourceFilter.level)&&(!sourceFilter.year||x.year===+sourceFilter.year)&&(!sourceFilter.month||x.month===+sourceFilter.month);});
+ if(cat)cat.innerHTML=rows.map(function(x){return '<a class="catalog-row" href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer"><b>'+x.year+'年'+x.month+'月 · '+(x.level===4?'四级':'六级')+'</b><small>PDF '+x.pdf+' / Word '+x.word+' / 解析文件 '+x.answers+' / 音频文件 '+x.audio+' · 外部索引未逐份核验</small></a>';}).join('')+'<p class="daily-note">套卷和题型仅筛选已录入的词汇，不用于推测外部文件对应关系。</p>';
+}
+function trainSourceWords(){var q=examRows.map(function(x){return x.w;}).filter(function(w){return hearingGloss(w);});if(!q.length)return;if(S.session&&S.session.queue&&S.session.queue.length&&!confirm('将替换未完成的词汇测验，已保存记录不变。继续？'))return;startQuiz('normal',{queue:q.slice(0,20)});}
+function prefs(){var p=S.studyPrefs||{};return {goal:[10,20,30,40,60,100].includes(+p.goal)?+p.goal:30,theme:['light','dark','auto'].includes(p.theme)?p.theme:'auto',size:[1,1.1,1.2].includes(+p.size)?+p.size:1,motion:p.motion===true,examDate:/^\d{4}-\d{2}-\d{2}$/.test(p.examDate||'')?p.examDate:''};}
+function applyStudyPrefs(){var p=prefs(),root=document.documentElement;if(root){root.setAttribute('data-study-theme',p.theme);root.setAttribute('data-study-motion',p.motion?'reduce':'normal');root.style.setProperty('--study-scale',String(p.size));}}
+function setStudyPrefs(){var p=prefs(),get=function(id){return document.getElementById(id);};p.goal=+get('goalSetting').value;p.theme=get('themeSetting').value;p.size=+get('sizeSetting').value;p.motion=get('motionSetting').checked;p.examDate=get('examDateSetting').value;S.studyPrefs=p;save();applyStudyPrefs();renderHome();toast('学习设置已更新');}
+function renderStudyPrefs(){var p=prefs(),el=document.getElementById('studyPrefs');if(!el)return;el.innerHTML='<h3>学习计划与阅读体验</h3><div class="filter-grid"><label>每日实际作答目标<select id="goalSetting">'+[10,20,30,40,60,100].map(function(x){return '<option '+(x===p.goal?'selected':'')+'>'+x+'</option>';}).join('')+'</select></label><label>考试日期（自行填写）<input id="examDateSetting" type="date" value="'+esc(p.examDate)+'"></label><label>外观<select id="themeSetting">'+[['auto','跟随系统'],['light','浅色'],['dark','深色']].map(function(x){return '<option value="'+x[0]+'" '+(x[0]===p.theme?'selected':'')+'>'+x[1]+'</option>';}).join('')+'</select></label><label>学习正文大小<select id="sizeSetting">'+[1,1.1,1.2].map(function(x){return '<option value="'+x+'" '+(x===p.size?'selected':'')+'>'+Math.round(x*100)+'%</option>';}).join('')+'</select></label></div><label class="check-line"><input id="motionSetting" type="checkbox" '+(p.motion?'checked':'')+'> 减少动画</label><button class="btn btn-ghost wide" onclick="App.setStudyPrefs()">保存设置</button>';}
+function appendDailyGoal(){
+ var el=document.getElementById('dailyGoal'),p=prefs(),w=weeklyEvidence(S.skillEvents,ts()),d=w.days[6],n=Object.values(d.modes).reduce(function(v,x){return v+x.n;},0);
+ if(!el)return;var dateText='';if(p.examDate){var dt=new Date(p.examDate+'T00:00:00'),todayStart=new Date();todayStart.setHours(0,0,0,0);var days=Math.round((dt-todayStart)/86400000);if(Number.isFinite(days))dateText=days>=0?' · 距自设考试日 '+days+' 天':' · 自设考试日期已过';}
+ el.innerHTML='<div class="goal-row"><b>今日实答 '+n+' / '+p.goal+'</b><span>'+Math.round(n/p.goal*100)+'%</span></div><div class="goal-track"><i style="width:'+Math.min(100,n/p.goal*100)+'%"></i></div><p class="daily-note">含认识自评与各专项作答'+dateText+' · <button class="link-btn" onclick="App.go(\'settings\')">调整目标</button></p>';
+}
+var timedCues=[],timedCurrent=-1,timedHidden=true;
+function initTimedCaptions(){timedCues=[];timedCurrent=-1;timedHidden=true;var el=document.getElementById('timedCaptionPanel');if(!el)return;el.innerHTML='<h3>时间轴精听</h3><p class="daily-note">导入与录音匹配的 SRT / VTT；自动按已有时间戳定位、高亮和循环。纯文本不会自动生成时间戳。</p><input type="file" accept=".srt,.vtt,text/plain" onchange="App.loadTimedCaptions(this)"><div class="listen-actions"><button class="btn btn-ghost" onclick="App.toggleTimedText()">显示/隐藏字幕</button><button class="btn btn-ghost" onclick="App.shiftCue(-1)">上一句</button><button class="btn btn-ghost" onclick="App.shiftCue(1)">下一句</button></div><div id="activeCue" role="status"></div><div id="cueList"></div>';}
+function loadTimedCaptions(input){var f=input.files&&input.files[0];if(!f||f.size>500000){toast('请选择500KB以内的字幕');return;}var reader=new FileReader();reader.onload=function(){try{timedCues=parseTimedCaptions(String(reader.result||''));timedCurrent=-1;renderCueList();toast('已导入 '+timedCues.length+' 条时间轴字幕，请确认录音版本');}catch(e){toast('字幕导入失败：'+e.message);}};reader.onerror=function(){toast('字幕文件读取失败');};reader.readAsText(f);}
+function cueStamp(t){var sec=Math.floor(t);return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');}
+function renderCueList(){var el=document.getElementById('cueList');if(!el)return;el.innerHTML=timedCues.map(function(c,i){return '<div class="cue-row" id="cue'+i+'"><button class="btn btn-ghost small-btn" onclick="App.jumpCue('+i+',false)">'+cueStamp(c.start)+'</button><span>'+(timedHidden?'第 '+(i+1)+' 句 · 已隐藏':esc(c.text))+'</span><button class="btn btn-ghost small-btn" onclick="App.jumpCue('+i+',true)">循环</button></div>';}).join('');timedCurrent=-1;captionTick();}
+function toggleTimedText(){timedHidden=!timedHidden;renderCueList();}
+function jumpCue(i,loop){var p=document.getElementById('localMedia'),c=timedCues[i];if(!p||!c||!mediaURL||!Number.isFinite(p.duration)||c.end>p.duration+.2){toast('请确认字幕与已加载音频时间一致');return;}p.currentTime=c.start;loopOn=!!loop;loopA=c.start;loopB=Math.min(c.end,p.duration);document.getElementById('mediaMarks').textContent='A '+loopA.toFixed(1)+'秒 / B '+loopB.toFixed(1)+'秒';document.getElementById('mediaLoop').textContent=loopOn?'关闭A-B循环':'开启A-B循环';var pr=p.play();if(pr&&pr.catch)pr.catch(function(){toast('请手动播放');});captionTick();}
+function shiftCue(delta){if(!timedCues.length)return;var p=document.getElementById('localMedia'),i=p?captionAt(timedCues,p.currentTime):-1;var next=i<0?(delta>0?0:timedCues.length-1):Math.max(0,Math.min(timedCues.length-1,i+delta));jumpCue(next,false);}
+function captionTick(){var p=document.getElementById('localMedia');if(!p||!timedCues.length)return;var i=captionAt(timedCues,p.currentTime);if(i===timedCurrent)return;var old=document.getElementById('cue'+timedCurrent);if(old)old.classList.remove('cue-active');timedCurrent=i;var el=document.getElementById('cue'+i);if(el)el.classList.add('cue-active');var box=document.getElementById('activeCue');if(box)box.textContent=i<0?'当前无字幕':timedHidden?'正在播放第 '+(i+1)+' 句':timedCues[i].text;}
+function lookupSpeak(i){var w=searchResults[i];if(!w)return;try{if(currentAudio){currentAudio.pause();currentAudio.currentTime=0;}currentAudio=getAudio(w.w);var p=currentAudio.play();if(p&&p.catch)p.catch(function(){toast('发音加载失败');});}catch(e){toast('发音不可用');}}
 
 /* ---------- 启动 ---------- */
 if(location.search.indexOf('test=1')>=0){ window.confirm=function(){return true;}; window.alert=function(){}; }
 window.App={
+  renderTrend:renderTrend,openObjective:openObjective,answerObjective:answerObjective,nextObjective:nextObjective,filterExam:filterExam,trainSourceWords:trainSourceWords,setStudyPrefs:setStudyPrefs,loadTimedCaptions:loadTimedCaptions,toggleTimedText:toggleTimedText,shiftCue:shiftCue,jumpCue:jumpCue,lookupSpeak:lookupSpeak,
   newWriting:newWriting,resumeWriting:resumeWriting,beginWriting:beginWriting,saveWriting:saveWriting,finishWriting:finishWriting,copyWriting:copyWriting,sampleReading:sampleReading,readLocalFile:readLocalFile,importReading:importReading,copyReadingFormat:copyReadingFormat,resumeReading:resumeReading,answerReading:answerReading,addReadWord:addReadWord,loadMedia:loadMedia,mediaError:mediaError,mediaRate:mediaRate,mediaMark:mediaMark,mediaLoop:mediaLoop,mediaTick:mediaTick,mediaTranscript:mediaTranscript,mediaCompare:mediaCompare,
   startToday:startToday,startExamTraining:startExamTraining,startHearing:startHearing,playHearing:playHearing,hearingAccent:hearingAccent,setHearingRate:setHearingRate,answerHearing:answerHearing,nextHearing:nextHearing,readPrivateFile:readPrivateFile,previewPrivate:previewPrivate,confirmPrivate:confirmPrivate,
   go:go, setLevel:setLevel, startQuiz:startQuiz, resumeQuiz:resumeQuiz, restartQuiz:restartQuiz,
@@ -2877,7 +2996,7 @@ if(location.search.indexOf('test=1')>=0){
 var booted=false;
 function boot(){
   if(booted) return; booted=true;
-  load();
+  load();applyStudyPrefs();
   try{hydrateExamWords();}catch(e){examMessage='本地真题词库无法读取，原记录未删除';}
   var lv=document.getElementById('view-loading');
   if(!ALL.length){
