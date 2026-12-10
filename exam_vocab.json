@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "20261208a",
+  "version": "20261210a",
   "source_note": "真题专项词汇整理；词形来自现有整理备注，未独立核对原试卷。公共词库不含个人答错情况、手写标记或复习记录。",
   "entries": [
     {
@@ -478,7 +478,8 @@
     {
       "word": "findings",
       "levels": [
-        4
+        4,
+        6
       ],
       "meanings": [
         {
@@ -487,14 +488,18 @@
         }
       ],
       "categories": [
-        "文章重点"
+        "文章重点",
+        "主题拓展（非原题词频）",
+        "IELTS 校园与研究"
       ],
       "notes": [
-        "the findings showed that"
+        "the findings showed that",
+        "research findings"
       ],
       "forms": [],
       "sources": [
-        "2025年6月四级第3套 Section A Q26–35"
+        "2025年6月四级第3套 Section A Q26–35",
+        "IELTS样题主题拓展（非原题词频）｜IELTS 校园与研究｜https://www.ielts.org/take-a-test/preparation-resources/sample-test-questions/academic-test"
       ]
     },
     {
@@ -544,7 +549,8 @@
     {
       "word": "participant",
       "levels": [
-        4
+        4,
+        6
       ],
       "meanings": [
         {
@@ -553,7 +559,9 @@
         }
       ],
       "categories": [
-        "文章重点"
+        "文章重点",
+        "主题拓展（非原题词频）",
+        "IELTS 校园与研究"
       ],
       "notes": [
         "study participants"
@@ -562,7 +570,8 @@
         "participants"
       ],
       "sources": [
-        "2025年6月四级第3套 Section A Q26–35"
+        "2025年6月四级第3套 Section A Q26–35",
+        "IELTS样题主题拓展（非原题词频）｜IELTS 校园与研究｜https://www.ielts.org/take-a-test/preparation-resources/sample-test-questions/academic-test"
       ]
     },
     {
@@ -700,23 +709,32 @@
     {
       "word": "significant",
       "levels": [
-        4
+        4,
+        6
       ],
       "meanings": [
         {
           "p": "adj",
           "t": "重要的；相当大的"
+        },
+        {
+          "p": "adj",
+          "t": "重要的；显著的"
         }
       ],
       "categories": [
-        "文章重点"
+        "文章重点",
+        "主题拓展（非原题词频）",
+        "IELTS 学术阅读"
       ],
       "notes": [
-        "a significant portion"
+        "a significant portion",
+        "significant difference"
       ],
       "forms": [],
       "sources": [
-        "2025年6月四级第3套 Section A Q26–35"
+        "2025年6月四级第3套 Section A Q26–35",
+        "IELTS样题主题拓展（非原题词频）｜IELTS 学术阅读｜https://www.ielts.org/take-a-test/preparation-resources/sample-test-questions/academic-test"
       ]
     },
     {
@@ -1229,6 +1247,2814 @@
       "forms": [],
       "sources": [
         "2025年6月四级第3套 Section A Q26–35"
+      ]
+    },
+    {
+      "word": "receipt",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "收据"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "生活与消费"
+      ],
+      "notes": [
+        "keep the receipt"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜生活与消费｜https://english-exam.lazynote.cn/cet4/paper/2026-06-1/"
+      ]
+    },
+    {
+      "word": "refund",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n/v",
+          "t": "退款；退还"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "生活与消费"
+      ],
+      "notes": [
+        "request a refund"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜生活与消费｜https://english-exam.lazynote.cn/cet4/paper/2026-06-1/"
+      ]
+    },
+    {
+      "word": "purchase",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n/v",
+          "t": "购买"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "生活与消费"
+      ],
+      "notes": [
+        "make a purchase"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜生活与消费｜https://english-exam.lazynote.cn/cet4/paper/2026-06-1/"
+      ]
+    },
+    {
+      "word": "delivery",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "递送；交付"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "生活与消费"
+      ],
+      "notes": [
+        "delivery service"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜生活与消费｜https://english-exam.lazynote.cn/cet4/paper/2026-06-1/"
+      ]
+    },
+    {
+      "word": "charge",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n/v",
+          "t": "费用；收费"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "生活与消费"
+      ],
+      "notes": [
+        "charge a fee"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜生活与消费｜https://english-exam.lazynote.cn/cet4/paper/2026-06-1/"
+      ]
+    },
+    {
+      "word": "transaction",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "交易"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "生活与消费"
+      ],
+      "notes": [
+        "online transaction"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜生活与消费｜https://english-exam.lazynote.cn/cet4/paper/2026-06-1/"
+      ]
+    },
+    {
+      "word": "budget",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "预算"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "生活与消费"
+      ],
+      "notes": [
+        "stay within a budget"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜生活与消费｜https://english-exam.lazynote.cn/cet4/paper/2026-06-1/"
+      ]
+    },
+    {
+      "word": "expense",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "开支"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "生活与消费"
+      ],
+      "notes": [
+        "cover expenses"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜生活与消费｜https://english-exam.lazynote.cn/cet4/paper/2026-06-1/"
+      ]
+    },
+    {
+      "word": "discount",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "折扣"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "生活与消费"
+      ],
+      "notes": [
+        "offer a discount"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜生活与消费｜https://english-exam.lazynote.cn/cet4/paper/2026-06-1/"
+      ]
+    },
+    {
+      "word": "subsidy",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "补贴"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "生活与消费"
+      ],
+      "notes": [
+        "government subsidy"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜生活与消费｜https://english-exam.lazynote.cn/cet4/paper/2026-06-1/"
+      ]
+    },
+    {
+      "word": "emission",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "排放；排放物"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "环保与交通"
+      ],
+      "notes": [
+        "reduce emissions"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜环保与交通｜https://eol.nju.edu.cn/cet4/papers/202412-1.html"
+      ]
+    },
+    {
+      "word": "renewable",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "adj",
+          "t": "可再生的"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "环保与交通"
+      ],
+      "notes": [
+        "renewable energy"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜环保与交通｜https://eol.nju.edu.cn/cet4/papers/202412-1.html"
+      ]
+    },
+    {
+      "word": "recycle",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "v",
+          "t": "回收再利用"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "环保与交通"
+      ],
+      "notes": [
+        "recycle waste"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜环保与交通｜https://eol.nju.edu.cn/cet4/papers/202412-1.html"
+      ]
+    },
+    {
+      "word": "congestion",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "拥堵"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "环保与交通"
+      ],
+      "notes": [
+        "traffic congestion"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜环保与交通｜https://eol.nju.edu.cn/cet4/papers/202412-1.html"
+      ]
+    },
+    {
+      "word": "commute",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "v/n",
+          "t": "通勤"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "环保与交通"
+      ],
+      "notes": [
+        "daily commute"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜环保与交通｜https://eol.nju.edu.cn/cet4/papers/202412-1.html"
+      ]
+    },
+    {
+      "word": "pedestrian",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "行人"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "环保与交通"
+      ],
+      "notes": [
+        "pedestrian crossing"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜环保与交通｜https://eol.nju.edu.cn/cet4/papers/202412-1.html"
+      ]
+    },
+    {
+      "word": "infrastructure",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "基础设施"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "环保与交通"
+      ],
+      "notes": [
+        "transport infrastructure"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜环保与交通｜https://eol.nju.edu.cn/cet4/papers/202412-1.html"
+      ]
+    },
+    {
+      "word": "conservation",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "保护；节约"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "环保与交通"
+      ],
+      "notes": [
+        "energy conservation"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜环保与交通｜https://eol.nju.edu.cn/cet4/papers/202412-1.html"
+      ]
+    },
+    {
+      "word": "sustainable",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "adj",
+          "t": "可持续的"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "环保与交通"
+      ],
+      "notes": [
+        "sustainable development"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜环保与交通｜https://eol.nju.edu.cn/cet4/papers/202412-1.html"
+      ]
+    },
+    {
+      "word": "public transport",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "phr",
+          "t": "公共交通"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "环保与交通"
+      ],
+      "notes": [
+        "improve public transport"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜环保与交通｜https://eol.nju.edu.cn/cet4/papers/202412-1.html"
+      ]
+    },
+    {
+      "word": "habitat",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "栖息地"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "生态与科研"
+      ],
+      "notes": [
+        "natural habitat"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜生态与科研｜https://eol.nju.edu.cn/cet4/papers/202506-1.html"
+      ]
+    },
+    {
+      "word": "biodiversity",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "生物多样性"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "生态与科研"
+      ],
+      "notes": [
+        "protect biodiversity"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜生态与科研｜https://eol.nju.edu.cn/cet4/papers/202506-1.html"
+      ]
+    },
+    {
+      "word": "species",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "物种"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "生态与科研"
+      ],
+      "notes": [
+        "endangered species"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜生态与科研｜https://eol.nju.edu.cn/cet4/papers/202506-1.html"
+      ]
+    },
+    {
+      "word": "population",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "种群；人口"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "生态与科研"
+      ],
+      "notes": [
+        "wild population"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜生态与科研｜https://eol.nju.edu.cn/cet4/papers/202506-1.html"
+      ]
+    },
+    {
+      "word": "genetic",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "adj",
+          "t": "遗传的"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "生态与科研"
+      ],
+      "notes": [
+        "genetic variation"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜生态与科研｜https://eol.nju.edu.cn/cet4/papers/202506-1.html"
+      ]
+    },
+    {
+      "word": "diversity",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "多样性"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "生态与科研"
+      ],
+      "notes": [
+        "genetic diversity"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜生态与科研｜https://eol.nju.edu.cn/cet4/papers/202506-1.html"
+      ]
+    },
+    {
+      "word": "monitor",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "v",
+          "t": "监测"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "生态与科研"
+      ],
+      "notes": [
+        "monitor changes"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜生态与科研｜https://eol.nju.edu.cn/cet4/papers/202506-1.html"
+      ]
+    },
+    {
+      "word": "observe",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "v",
+          "t": "观察"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "生态与科研"
+      ],
+      "notes": [
+        "observe behavior"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜生态与科研｜https://eol.nju.edu.cn/cet4/papers/202506-1.html"
+      ]
+    },
+    {
+      "word": "preserve",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "v",
+          "t": "保护；保存"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "生态与科研"
+      ],
+      "notes": [
+        "preserve wildlife"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜生态与科研｜https://eol.nju.edu.cn/cet4/papers/202506-1.html"
+      ]
+    },
+    {
+      "word": "ecosystem",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "生态系统"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "生态与科研"
+      ],
+      "notes": [
+        "healthy ecosystem"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜生态与科研｜https://eol.nju.edu.cn/cet4/papers/202506-1.html"
+      ]
+    },
+    {
+      "word": "enterprise",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "企业"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "职业与企业"
+      ],
+      "notes": [
+        "private enterprise"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜职业与企业｜https://eol.nju.edu.cn/cet4/papers/202512-1.html"
+      ]
+    },
+    {
+      "word": "entrepreneur",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "企业家；创业者"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "职业与企业"
+      ],
+      "notes": [
+        "young entrepreneurs"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜职业与企业｜https://eol.nju.edu.cn/cet4/papers/202512-1.html"
+      ]
+    },
+    {
+      "word": "employment",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "就业"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "职业与企业"
+      ],
+      "notes": [
+        "create employment"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜职业与企业｜https://eol.nju.edu.cn/cet4/papers/202512-1.html"
+      ]
+    },
+    {
+      "word": "investment",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "投资"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "职业与企业"
+      ],
+      "notes": [
+        "attract investment"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜职业与企业｜https://eol.nju.edu.cn/cet4/papers/202512-1.html"
+      ]
+    },
+    {
+      "word": "initiative",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "倡议；主动性"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "职业与企业"
+      ],
+      "notes": [
+        "take the initiative"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜职业与企业｜https://eol.nju.edu.cn/cet4/papers/202512-1.html"
+      ]
+    },
+    {
+      "word": "recruit",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "v",
+          "t": "招聘"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "职业与企业"
+      ],
+      "notes": [
+        "recruit staff"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜职业与企业｜https://eol.nju.edu.cn/cet4/papers/202512-1.html"
+      ]
+    },
+    {
+      "word": "qualification",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "资格；资质"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "职业与企业"
+      ],
+      "notes": [
+        "professional qualifications"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜职业与企业｜https://eol.nju.edu.cn/cet4/papers/202512-1.html"
+      ]
+    },
+    {
+      "word": "productivity",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "生产率"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "职业与企业"
+      ],
+      "notes": [
+        "increase productivity"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜职业与企业｜https://eol.nju.edu.cn/cet4/papers/202512-1.html"
+      ]
+    },
+    {
+      "word": "competition",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "竞争"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "职业与企业"
+      ],
+      "notes": [
+        "market competition"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜职业与企业｜https://eol.nju.edu.cn/cet4/papers/202512-1.html"
+      ]
+    },
+    {
+      "word": "innovation",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "创新"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "职业与企业"
+      ],
+      "notes": [
+        "encourage innovation"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜职业与企业｜https://eol.nju.edu.cn/cet4/papers/202512-1.html"
+      ]
+    },
+    {
+      "word": "itinerary",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "行程"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "旅行与公共服务"
+      ],
+      "notes": [
+        "plan an itinerary"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜旅行与公共服务｜https://eol.nju.edu.cn/cet4/papers/202512-2.html"
+      ]
+    },
+    {
+      "word": "destination",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "目的地"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "旅行与公共服务"
+      ],
+      "notes": [
+        "travel destination"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜旅行与公共服务｜https://eol.nju.edu.cn/cet4/papers/202512-2.html"
+      ]
+    },
+    {
+      "word": "reservation",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "预订"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "旅行与公共服务"
+      ],
+      "notes": [
+        "make a reservation"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜旅行与公共服务｜https://eol.nju.edu.cn/cet4/papers/202512-2.html"
+      ]
+    },
+    {
+      "word": "accommodation",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "住宿"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "旅行与公共服务"
+      ],
+      "notes": [
+        "book accommodation"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜旅行与公共服务｜https://eol.nju.edu.cn/cet4/papers/202512-2.html"
+      ]
+    },
+    {
+      "word": "departure",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "出发"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "旅行与公共服务"
+      ],
+      "notes": [
+        "departure time"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜旅行与公共服务｜https://eol.nju.edu.cn/cet4/papers/202512-2.html"
+      ]
+    },
+    {
+      "word": "admission",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "入场；入场费"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "旅行与公共服务"
+      ],
+      "notes": [
+        "admission fee"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜旅行与公共服务｜https://eol.nju.edu.cn/cet4/papers/202512-2.html"
+      ]
+    },
+    {
+      "word": "venue",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "活动场所"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "旅行与公共服务"
+      ],
+      "notes": [
+        "event venue"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜旅行与公共服务｜https://eol.nju.edu.cn/cet4/papers/202512-2.html"
+      ]
+    },
+    {
+      "word": "accessible",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "adj",
+          "t": "可到达的；无障碍的"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "旅行与公共服务"
+      ],
+      "notes": [
+        "accessible facilities"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜旅行与公共服务｜https://eol.nju.edu.cn/cet4/papers/202512-2.html"
+      ]
+    },
+    {
+      "word": "landmark",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "地标"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "旅行与公共服务"
+      ],
+      "notes": [
+        "historic landmark"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜旅行与公共服务｜https://eol.nju.edu.cn/cet4/papers/202512-2.html"
+      ]
+    },
+    {
+      "word": "guided tour",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "phr",
+          "t": "导览游"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "旅行与公共服务"
+      ],
+      "notes": [
+        "join a guided tour"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜旅行与公共服务｜https://eol.nju.edu.cn/cet4/papers/202512-2.html"
+      ]
+    },
+    {
+      "word": "elderly",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "adj/n",
+          "t": "年长的；老年人"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "社会与家庭"
+      ],
+      "notes": [
+        "care for the elderly"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜社会与家庭｜https://eol.nju.edu.cn/cet6/papers/202512-1.html"
+      ]
+    },
+    {
+      "word": "respect",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n/v",
+          "t": "尊重"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "社会与家庭"
+      ],
+      "notes": [
+        "show respect for"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜社会与家庭｜https://eol.nju.edu.cn/cet6/papers/202512-1.html"
+      ]
+    },
+    {
+      "word": "generation",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "一代人"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "社会与家庭"
+      ],
+      "notes": [
+        "older generation"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜社会与家庭｜https://eol.nju.edu.cn/cet6/papers/202512-1.html"
+      ]
+    },
+    {
+      "word": "responsibility",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "责任"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "社会与家庭"
+      ],
+      "notes": [
+        "social responsibility"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜社会与家庭｜https://eol.nju.edu.cn/cet6/papers/202512-1.html"
+      ]
+    },
+    {
+      "word": "dignity",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "尊严"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "社会与家庭"
+      ],
+      "notes": [
+        "protect human dignity"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜社会与家庭｜https://eol.nju.edu.cn/cet6/papers/202512-1.html"
+      ]
+    },
+    {
+      "word": "welfare",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "福利；福祉"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "社会与家庭"
+      ],
+      "notes": [
+        "social welfare"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜社会与家庭｜https://eol.nju.edu.cn/cet6/papers/202512-1.html"
+      ]
+    },
+    {
+      "word": "community",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "社区；群体"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "社会与家庭"
+      ],
+      "notes": [
+        "local community"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜社会与家庭｜https://eol.nju.edu.cn/cet6/papers/202512-1.html"
+      ]
+    },
+    {
+      "word": "volunteer",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n/v",
+          "t": "志愿者；自愿服务"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "社会与家庭"
+      ],
+      "notes": [
+        "volunteer work"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜社会与家庭｜https://eol.nju.edu.cn/cet6/papers/202512-1.html"
+      ]
+    },
+    {
+      "word": "inclusive",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "adj",
+          "t": "包容的"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "社会与家庭"
+      ],
+      "notes": [
+        "inclusive society"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜社会与家庭｜https://eol.nju.edu.cn/cet6/papers/202512-1.html"
+      ]
+    },
+    {
+      "word": "intergenerational",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "adj",
+          "t": "代际的"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "社会与家庭"
+      ],
+      "notes": [
+        "intergenerational support"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜社会与家庭｜https://eol.nju.edu.cn/cet6/papers/202512-1.html"
+      ]
+    },
+    {
+      "word": "frugal",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "adj",
+          "t": "节俭的"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "品格与资源节约"
+      ],
+      "notes": [
+        "frugal habits"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜品格与资源节约｜https://eol.nju.edu.cn/cet6/papers/202512-3.html"
+      ]
+    },
+    {
+      "word": "frugality",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "节俭"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "品格与资源节约"
+      ],
+      "notes": [
+        "practice frugality"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜品格与资源节约｜https://eol.nju.edu.cn/cet6/papers/202512-3.html"
+      ]
+    },
+    {
+      "word": "virtue",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "美德"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "品格与资源节约"
+      ],
+      "notes": [
+        "traditional virtue"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜品格与资源节约｜https://eol.nju.edu.cn/cet6/papers/202512-3.html"
+      ]
+    },
+    {
+      "word": "thrift",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "节俭"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "品格与资源节约"
+      ],
+      "notes": [
+        "encourage thrift"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜品格与资源节约｜https://eol.nju.edu.cn/cet6/papers/202512-3.html"
+      ]
+    },
+    {
+      "word": "excessive",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "adj",
+          "t": "过度的"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "品格与资源节约"
+      ],
+      "notes": [
+        "excessive consumption"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜品格与资源节约｜https://eol.nju.edu.cn/cet6/papers/202512-3.html"
+      ]
+    },
+    {
+      "word": "resource",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "资源"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "品格与资源节约"
+      ],
+      "notes": [
+        "allocate resources"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜品格与资源节约｜https://eol.nju.edu.cn/cet6/papers/202512-3.html"
+      ]
+    },
+    {
+      "word": "self-reliance",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "自立"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "品格与资源节约"
+      ],
+      "notes": [
+        "develop self-reliance"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜品格与资源节约｜https://eol.nju.edu.cn/cet6/papers/202512-3.html"
+      ]
+    },
+    {
+      "word": "perseverance",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "毅力"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "品格与资源节约"
+      ],
+      "notes": [
+        "show perseverance"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜品格与资源节约｜https://eol.nju.edu.cn/cet6/papers/202512-3.html"
+      ]
+    },
+    {
+      "word": "resilience",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "恢复力；韧性"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "品格与资源节约"
+      ],
+      "notes": [
+        "build resilience"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜品格与资源节约｜https://eol.nju.edu.cn/cet6/papers/202512-3.html"
+      ]
+    },
+    {
+      "word": "independence",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "独立"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "品格与资源节约"
+      ],
+      "notes": [
+        "financial independence"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜品格与资源节约｜https://eol.nju.edu.cn/cet6/papers/202512-3.html"
+      ]
+    },
+    {
+      "word": "regional",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "adj",
+          "t": "区域的"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "区域经济与发展"
+      ],
+      "notes": [
+        "regional development"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜区域经济与发展｜https://eol.nju.edu.cn/cet6/papers/202506-2.html"
+      ]
+    },
+    {
+      "word": "integration",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "整合；一体化"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "区域经济与发展"
+      ],
+      "notes": [
+        "regional integration"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜区域经济与发展｜https://eol.nju.edu.cn/cet6/papers/202506-2.html"
+      ]
+    },
+    {
+      "word": "cooperation",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "合作"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "区域经济与发展"
+      ],
+      "notes": [
+        "promote cooperation"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜区域经济与发展｜https://eol.nju.edu.cn/cet6/papers/202506-2.html"
+      ]
+    },
+    {
+      "word": "logistics",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "物流"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "区域经济与发展"
+      ],
+      "notes": [
+        "logistics network"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜区域经济与发展｜https://eol.nju.edu.cn/cet6/papers/202506-2.html"
+      ]
+    },
+    {
+      "word": "industrial",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "adj",
+          "t": "工业的；产业的"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "区域经济与发展"
+      ],
+      "notes": [
+        "industrial development"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜区域经济与发展｜https://eol.nju.edu.cn/cet6/papers/202506-2.html"
+      ]
+    },
+    {
+      "word": "competitive",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "adj",
+          "t": "有竞争力的"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "区域经济与发展"
+      ],
+      "notes": [
+        "competitive advantage"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜区域经济与发展｜https://eol.nju.edu.cn/cet6/papers/202506-2.html"
+      ]
+    },
+    {
+      "word": "strategic",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "adj",
+          "t": "战略性的"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "区域经济与发展"
+      ],
+      "notes": [
+        "strategic position"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜区域经济与发展｜https://eol.nju.edu.cn/cet6/papers/202506-2.html"
+      ]
+    },
+    {
+      "word": "urbanization",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "城镇化"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "区域经济与发展"
+      ],
+      "notes": [
+        "rapid urbanization"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜区域经济与发展｜https://eol.nju.edu.cn/cet6/papers/202506-2.html"
+      ]
+    },
+    {
+      "word": "prosperity",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "繁荣"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "区域经济与发展"
+      ],
+      "notes": [
+        "economic prosperity"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜区域经济与发展｜https://eol.nju.edu.cn/cet6/papers/202506-2.html"
+      ]
+    },
+    {
+      "word": "coordinate",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "v",
+          "t": "协调"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "区域经济与发展"
+      ],
+      "notes": [
+        "coordinate resources"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜区域经济与发展｜https://eol.nju.edu.cn/cet6/papers/202506-2.html"
+      ]
+    },
+    {
+      "word": "nutrition",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "营养"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "健康与科学讲座"
+      ],
+      "notes": [
+        "balanced nutrition"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜健康与科学讲座｜https://cet4-6.xdf.cn/202606/15238603.html"
+      ]
+    },
+    {
+      "word": "cognitive",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "adj",
+          "t": "认知的"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "健康与科学讲座"
+      ],
+      "notes": [
+        "cognitive function"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜健康与科学讲座｜https://cet4-6.xdf.cn/202606/15238603.html"
+      ]
+    },
+    {
+      "word": "diagnosis",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "诊断"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "健康与科学讲座"
+      ],
+      "notes": [
+        "early diagnosis"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜健康与科学讲座｜https://cet4-6.xdf.cn/202606/15238603.html"
+      ]
+    },
+    {
+      "word": "symptom",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "症状"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "健康与科学讲座"
+      ],
+      "notes": [
+        "common symptoms"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜健康与科学讲座｜https://cet4-6.xdf.cn/202606/15238603.html"
+      ]
+    },
+    {
+      "word": "therapy",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "疗法"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "健康与科学讲座"
+      ],
+      "notes": [
+        "physical therapy"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜健康与科学讲座｜https://cet4-6.xdf.cn/202606/15238603.html"
+      ]
+    },
+    {
+      "word": "preventive",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "adj",
+          "t": "预防性的"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "健康与科学讲座"
+      ],
+      "notes": [
+        "preventive care"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜健康与科学讲座｜https://cet4-6.xdf.cn/202606/15238603.html"
+      ]
+    },
+    {
+      "word": "autonomous",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "adj",
+          "t": "自主的；自动的"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "健康与科学讲座"
+      ],
+      "notes": [
+        "autonomous vehicles"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜健康与科学讲座｜https://cet4-6.xdf.cn/202606/15238603.html"
+      ]
+    },
+    {
+      "word": "sensor",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "传感器"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "健康与科学讲座"
+      ],
+      "notes": [
+        "motion sensor"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜健康与科学讲座｜https://cet4-6.xdf.cn/202606/15238603.html"
+      ]
+    },
+    {
+      "word": "marine",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "adj",
+          "t": "海洋的"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "健康与科学讲座"
+      ],
+      "notes": [
+        "marine ecosystem"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜健康与科学讲座｜https://cet4-6.xdf.cn/202606/15238603.html"
+      ]
+    },
+    {
+      "word": "evidence",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "证据"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "健康与科学讲座"
+      ],
+      "notes": [
+        "scientific evidence"
+      ],
+      "forms": [],
+      "sources": [
+        "CET主题拓展（非原题词频）｜健康与科学讲座｜https://cet4-6.xdf.cn/202606/15238603.html"
+      ]
+    },
+    {
+      "word": "furniture",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "家具"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "IELTS 生活场景"
+      ],
+      "notes": [
+        "second-hand furniture"
+      ],
+      "forms": [],
+      "sources": [
+        "IELTS样题主题拓展（非原题词频）｜IELTS 生活场景｜https://www.ielts.org/take-a-test/preparation-resources/sample-test-questions/academic-test"
+      ]
+    },
+    {
+      "word": "deposit",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "押金；存款"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "IELTS 生活场景"
+      ],
+      "notes": [
+        "pay a deposit"
+      ],
+      "forms": [],
+      "sources": [
+        "IELTS样题主题拓展（非原题词频）｜IELTS 生活场景｜https://www.ielts.org/take-a-test/preparation-resources/sample-test-questions/academic-test"
+      ]
+    },
+    {
+      "word": "tenant",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "租户"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "IELTS 生活场景"
+      ],
+      "notes": [
+        "tenant agreement"
+      ],
+      "forms": [],
+      "sources": [
+        "IELTS样题主题拓展（非原题词频）｜IELTS 生活场景｜https://www.ielts.org/take-a-test/preparation-resources/sample-test-questions/academic-test"
+      ]
+    },
+    {
+      "word": "landlord",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "房东"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "IELTS 生活场景"
+      ],
+      "notes": [
+        "contact the landlord"
+      ],
+      "forms": [],
+      "sources": [
+        "IELTS样题主题拓展（非原题词频）｜IELTS 生活场景｜https://www.ielts.org/take-a-test/preparation-resources/sample-test-questions/academic-test"
+      ]
+    },
+    {
+      "word": "rental",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n/adj",
+          "t": "租赁；出租的"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "IELTS 生活场景"
+      ],
+      "notes": [
+        "rental agreement"
+      ],
+      "forms": [],
+      "sources": [
+        "IELTS样题主题拓展（非原题词频）｜IELTS 生活场景｜https://www.ielts.org/take-a-test/preparation-resources/sample-test-questions/academic-test"
+      ]
+    },
+    {
+      "word": "available",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "adj",
+          "t": "可获得的；有空的"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "IELTS 生活场景"
+      ],
+      "notes": [
+        "available rooms"
+      ],
+      "forms": [],
+      "sources": [
+        "IELTS样题主题拓展（非原题词频）｜IELTS 生活场景｜https://www.ielts.org/take-a-test/preparation-resources/sample-test-questions/academic-test"
+      ]
+    },
+    {
+      "word": "appointment",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "预约"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "IELTS 生活场景"
+      ],
+      "notes": [
+        "book an appointment"
+      ],
+      "forms": [],
+      "sources": [
+        "IELTS样题主题拓展（非原题词频）｜IELTS 生活场景｜https://www.ielts.org/take-a-test/preparation-resources/sample-test-questions/academic-test"
+      ]
+    },
+    {
+      "word": "extension",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "延长；分机"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "IELTS 生活场景"
+      ],
+      "notes": [
+        "request an extension"
+      ],
+      "forms": [],
+      "sources": [
+        "IELTS样题主题拓展（非原题词频）｜IELTS 生活场景｜https://www.ielts.org/take-a-test/preparation-resources/sample-test-questions/academic-test"
+      ]
+    },
+    {
+      "word": "reception",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "接待处"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "IELTS 生活场景"
+      ],
+      "notes": [
+        "at reception"
+      ],
+      "forms": [],
+      "sources": [
+        "IELTS样题主题拓展（非原题词频）｜IELTS 生活场景｜https://www.ielts.org/take-a-test/preparation-resources/sample-test-questions/academic-test"
+      ]
+    },
+    {
+      "word": "postcode",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "邮政编码"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "IELTS 生活场景"
+      ],
+      "notes": [
+        "provide a postcode"
+      ],
+      "forms": [],
+      "sources": [
+        "IELTS样题主题拓展（非原题词频）｜IELTS 生活场景｜https://www.ielts.org/take-a-test/preparation-resources/sample-test-questions/academic-test"
+      ]
+    },
+    {
+      "word": "persistence",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "坚持；持续性"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "IELTS 校园与研究"
+      ],
+      "notes": [
+        "learner persistence"
+      ],
+      "forms": [],
+      "sources": [
+        "IELTS样题主题拓展（非原题词频）｜IELTS 校园与研究｜https://www.ielts.org/take-a-test/preparation-resources/sample-test-questions/academic-test"
+      ]
+    },
+    {
+      "word": "lecture",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "讲座；讲课"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "IELTS 校园与研究"
+      ],
+      "notes": [
+        "attend a lecture"
+      ],
+      "forms": [],
+      "sources": [
+        "IELTS样题主题拓展（非原题词频）｜IELTS 校园与研究｜https://www.ielts.org/take-a-test/preparation-resources/sample-test-questions/academic-test"
+      ]
+    },
+    {
+      "word": "seminar",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "研讨课"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "IELTS 校园与研究"
+      ],
+      "notes": [
+        "research seminar"
+      ],
+      "forms": [],
+      "sources": [
+        "IELTS样题主题拓展（非原题词频）｜IELTS 校园与研究｜https://www.ielts.org/take-a-test/preparation-resources/sample-test-questions/academic-test"
+      ]
+    },
+    {
+      "word": "assessment",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "评估"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "IELTS 校园与研究"
+      ],
+      "notes": [
+        "continuous assessment"
+      ],
+      "forms": [],
+      "sources": [
+        "IELTS样题主题拓展（非原题词频）｜IELTS 校园与研究｜https://www.ielts.org/take-a-test/preparation-resources/sample-test-questions/academic-test"
+      ]
+    },
+    {
+      "word": "hypothesis",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "假设"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "IELTS 校园与研究"
+      ],
+      "notes": [
+        "test a hypothesis"
+      ],
+      "forms": [],
+      "sources": [
+        "IELTS样题主题拓展（非原题词频）｜IELTS 校园与研究｜https://www.ielts.org/take-a-test/preparation-resources/sample-test-questions/academic-test"
+      ]
+    },
+    {
+      "word": "methodology",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "方法论"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "IELTS 校园与研究"
+      ],
+      "notes": [
+        "research methodology"
+      ],
+      "forms": [],
+      "sources": [
+        "IELTS样题主题拓展（非原题词频）｜IELTS 校园与研究｜https://www.ielts.org/take-a-test/preparation-resources/sample-test-questions/academic-test"
+      ]
+    },
+    {
+      "word": "variable",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "变量"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "IELTS 校园与研究"
+      ],
+      "notes": [
+        "control a variable"
+      ],
+      "forms": [],
+      "sources": [
+        "IELTS样题主题拓展（非原题词频）｜IELTS 校园与研究｜https://www.ielts.org/take-a-test/preparation-resources/sample-test-questions/academic-test"
+      ]
+    },
+    {
+      "word": "survey",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n/v",
+          "t": "调查"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "IELTS 校园与研究"
+      ],
+      "notes": [
+        "conduct a survey"
+      ],
+      "forms": [],
+      "sources": [
+        "IELTS样题主题拓展（非原题词频）｜IELTS 校园与研究｜https://www.ielts.org/take-a-test/preparation-resources/sample-test-questions/academic-test"
+      ]
+    },
+    {
+      "word": "phenomenon",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "现象"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "IELTS 学术阅读"
+      ],
+      "notes": [
+        "natural phenomenon"
+      ],
+      "forms": [],
+      "sources": [
+        "IELTS样题主题拓展（非原题词频）｜IELTS 学术阅读｜https://www.ielts.org/take-a-test/preparation-resources/sample-test-questions/academic-test"
+      ]
+    },
+    {
+      "word": "mechanism",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "机制"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "IELTS 学术阅读"
+      ],
+      "notes": [
+        "underlying mechanism"
+      ],
+      "forms": [],
+      "sources": [
+        "IELTS样题主题拓展（非原题词频）｜IELTS 学术阅读｜https://www.ielts.org/take-a-test/preparation-resources/sample-test-questions/academic-test"
+      ]
+    },
+    {
+      "word": "adaptation",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "适应；改编"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "IELTS 学术阅读"
+      ],
+      "notes": [
+        "adaptation to change"
+      ],
+      "forms": [],
+      "sources": [
+        "IELTS样题主题拓展（非原题词频）｜IELTS 学术阅读｜https://www.ielts.org/take-a-test/preparation-resources/sample-test-questions/academic-test"
+      ]
+    },
+    {
+      "word": "evolution",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "演化"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "IELTS 学术阅读"
+      ],
+      "notes": [
+        "biological evolution"
+      ],
+      "forms": [],
+      "sources": [
+        "IELTS样题主题拓展（非原题词频）｜IELTS 学术阅读｜https://www.ielts.org/take-a-test/preparation-resources/sample-test-questions/academic-test"
+      ]
+    },
+    {
+      "word": "estimate",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "v/n",
+          "t": "估计"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "IELTS 学术阅读"
+      ],
+      "notes": [
+        "estimate the cost"
+      ],
+      "forms": [],
+      "sources": [
+        "IELTS样题主题拓展（非原题词频）｜IELTS 学术阅读｜https://www.ielts.org/take-a-test/preparation-resources/sample-test-questions/academic-test"
+      ]
+    },
+    {
+      "word": "derive",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "v",
+          "t": "源自；推导"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "IELTS 学术阅读"
+      ],
+      "notes": [
+        "derive from"
+      ],
+      "forms": [],
+      "sources": [
+        "IELTS样题主题拓展（非原题词频）｜IELTS 学术阅读｜https://www.ielts.org/take-a-test/preparation-resources/sample-test-questions/academic-test"
+      ]
+    },
+    {
+      "word": "interpret",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "v",
+          "t": "解释；理解"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "IELTS 学术阅读"
+      ],
+      "notes": [
+        "interpret results"
+      ],
+      "forms": [],
+      "sources": [
+        "IELTS样题主题拓展（非原题词频）｜IELTS 学术阅读｜https://www.ielts.org/take-a-test/preparation-resources/sample-test-questions/academic-test"
+      ]
+    },
+    {
+      "word": "contradict",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "v",
+          "t": "与……矛盾"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "IELTS 学术阅读"
+      ],
+      "notes": [
+        "contradict a claim"
+      ],
+      "forms": [],
+      "sources": [
+        "IELTS样题主题拓展（非原题词频）｜IELTS 学术阅读｜https://www.ielts.org/take-a-test/preparation-resources/sample-test-questions/academic-test"
+      ]
+    },
+    {
+      "word": "implication",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "影响；含义"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "IELTS 学术阅读"
+      ],
+      "notes": [
+        "practical implications"
+      ],
+      "forms": [],
+      "sources": [
+        "IELTS样题主题拓展（非原题词频）｜IELTS 学术阅读｜https://www.ielts.org/take-a-test/preparation-resources/sample-test-questions/academic-test"
       ]
     }
   ]
