@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#f6f2e9">
 <title>词频通 · 四六级词汇手册</title>
-<link rel="stylesheet" href="style.css?v=20261210ui">
+<link rel="stylesheet" href="style.css?v=20261210adaptive">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 </head>
@@ -51,19 +51,19 @@
 
   <!-- 首页 -->
   <section id="view-home" class="view">
-    <div id="homePlan" class="daily-plan"></div><div id="dailyGoal" class="daily-plan"></div>
+    <div class="home-layout"><div class="home-overview"><div id="homePlan" class="daily-plan"></div><div id="dailyGoal" class="daily-plan"></div>
 
     <div class="stat-strip" id="homeStats"></div>
 
-    <div class="section-label">专项训练</div>
+    </div><div class="home-training"><div class="section-label">专项训练</div>
     <div class="menu-grid main-training">
       <button class="menu-card" onclick="App.go('vocabcenter')"><span class="menu-ic"><svg><use href="#i-book"/></svg></span><span class="menu-name">词汇记忆</span><span class="menu-desc">自适应选词 · 拼写</span></button>
       <button class="menu-card" onclick="App.go('listen')"><span class="menu-ic"><svg><use href="#i-sound"/></svg></span><span class="menu-name">听力训练</span><span class="menu-desc" id="listenMenuStat">辨音 · 精听</span></button>
       <button class="menu-card" onclick="App.go('reading')"><span class="menu-ic"><svg><use href="#i-book"/></svg></span><span class="menu-name">真题阅读</span><span class="menu-desc">精读 · 答案定位</span></button>
       <button class="menu-card" onclick="App.go('trans')"><span class="menu-ic"><svg><use href="#i-pen"/></svg></span><span class="menu-name">翻译作文</span><span class="menu-desc" id="transMenuStat">词块 · 限时作文</span></button>
-      <button class="menu-card" style="grid-column:1 / -1;min-height:100px" onclick="App.go('college')"><span class="menu-ic"><svg><use href="#i-book"/></svg></span><span class="menu-name">大学英语单词</span><span class="menu-desc" id="collegeStat">综合教程 · 视听说教程 · 按单元背词</span></button>
-    </div>
-    <button class="center-row" onclick="App.openExamPack('all')"><b>四六级 · 雅思真题与专项资料</b><span>主题词汇 · 听力 · 阅读 · 翻译 · 原站索引</span></button>
+      <button class="menu-card college-entry" onclick="App.go('college')"><span class="menu-ic"><svg><use href="#i-book"/></svg></span><span class="menu-name">大学英语单词</span><span class="menu-desc" id="collegeStat">综合教程 · 视听说教程 · 按单元背词</span></button>
+      <button class="menu-card" onclick="App.openExamPack('all')"><span class="menu-ic"><svg><use href="#i-target"/></svg></span><span class="menu-name">四六级 · 雅思</span><span class="menu-desc">真题与专项资料</span></button>
+    </div></div></div>
     <div class="predict-box" id="predictBox" style="display:none"></div>
 
     <details class="secondary-tools"><summary>更多学习工具</summary><div class="menu-grid">
@@ -210,7 +210,7 @@
       <button class="range-chip on" data-book="comprehensive" onclick="App.setBook('comprehensive')">综合教程</button>
       <button class="range-chip" data-book="viewing" onclick="App.setBook('viewing')">视听说教程</button>
     </div>
-    <div id="unitList" class="unit-list"></div>
+    <div id="collegeOverview" class="study-panel"></div><div id="unitList" class="unit-list"></div>
     <div class="fixed-bottom">
       <button class="btn btn-primary wide" onclick="App.startCollege()" id="collegeStartBtn">开始本单元</button>
     </div>
@@ -221,7 +221,7 @@
     <button class="btn btn-ghost wide" onclick="App.go('listen')">独立听力错题本</button>
     <div class="section-title">错题本</div>
     <p class="section-sub">每个词最多记一次错 · 先测全部，再对答错词打乱重测</p>
-    <div class="book-bar">
+    <div class="study-panel wrong-filters"><div class="book-bar">
       <button class="range-chip on" data-wb="cet" onclick="App.setWrongBook('cet')">四六级</button>
       <button class="range-chip" data-wb="college" onclick="App.setWrongBook('college')">大学英语</button>
       <button class="range-chip" data-wb="all" onclick="App.setWrongBook('all')">混合</button>
@@ -245,6 +245,7 @@
       <button class="link-btn on" id="browseBtn" onclick="App.setWrongBrowse(0)">按遗忘曲线</button>
       <button class="link-btn" id="browseBtn2" onclick="App.setWrongBrowse(1)">按日期浏览（哪天错了哪些词）</button>
     </div>
+    <div id="wrongSummary" class="daily-note" role="status"></div></div>
     <div id="wrongList" class="wrong-list"></div>
     <div class="fixed-bottom">
       <button class="btn btn-ghost wide yb-btn" onclick="App.reviewYesterday()" id="reviewYBtn">
@@ -256,12 +257,12 @@
 
   <!-- 看板 -->
   <section id="view-dashboard" class="view">
-    <div class="section-title">学习诊断</div><div id="diagnosticBody"></div><div class="section-title small">历史综合记录（旧口径）</div>
+    <div class="section-title">学习诊断</div><div id="diagnosticBody"></div><details class="study-panel history-panel" open><summary>历史综合记录（旧口径）</summary>
     <div id="dashCards" class="dash-cards"></div>
     <div class="section-title small">最近七天</div>
     <div id="dashChart" class="dash-chart"></div>
     <div class="section-title small">本月打卡</div>
-    <div id="dashCalendar" class="calendar"></div>
+    <div id="dashCalendar" class="calendar"></div></details>
   </section>
 
   <!-- 翻译 · 作文 -->
@@ -270,9 +271,9 @@
       <h2 class="sec-title">翻译 · 作文</h2>
       <button class="link-btn" onclick="App.go('home')">返回</button>
     </div>
-    <button class="center-row" onclick="App.openExamPack('translation')"><b>四六级翻译 · 雅思主题迁移</b><span>原站真题 · 原创汉译英 · 参考译文</span></button>
+    <div class="entry-grid trans-entries"><button class="center-row" onclick="App.openExamPack('translation')"><b>四六级翻译 · 雅思主题迁移</b><span>原站真题 · 原创汉译英 · 参考译文</span></button>
     <button class="center-row" onclick="App.go('translationreview')"><b>翻译实练与批改</b><span>离线检查 · ChatGPT反馈导入</span></button>
-    <button class="center-row" onclick="App.go('writing')"><b>作文实写与订正</b><span>30分钟 · 实时词数 · 草稿与修改记录</span></button>
+    <button class="center-row" onclick="App.go('writing')"><b>作文实写与订正</b><span>30分钟 · 实时词数 · 草稿与修改记录</span></button></div>
     <div class="tt-tabs">
       <button class="tt-tab on" data-tt="trans" onclick="App.setTTab('trans')">翻译词汇速记</button>
       <button class="tt-tab" data-tt="essay" onclick="App.setTTab('essay')">作文范文</button>
@@ -370,7 +371,7 @@
 
   <section id="view-settings" class="view">
     <div class="section-title">设置</div>
-    <div id="studyPrefs" class="settings-group"></div><div id="privateServicePanel" class="settings-group"></div><div class="settings-group">
+    <div class="settings-layout"><div><div id="studyPrefs" class="settings-group"></div><div class="settings-group"><h3 class="settings-heading">词库与学习</h3>
       <div class="setting-row">
         <div><div class="setting-name">词库范围</div><div class="setting-desc">切换后立即生效</div></div>
         <div class="seg">
@@ -383,7 +384,7 @@
         <div><div class="setting-name">重新测试词量</div><div class="setting-desc">重做 32 题，调整跳过阈值</div></div>
         <button class="btn btn-ghost small-btn" onclick="App.resetPlacement()">重测</button>
       </div>
-      <div class="setting-row">
+      <div class="setting-row"><div><div class="setting-name">答完自动朗读</div><div class="setting-desc">揭晓答案时自动读一遍（图书馆可关）</div></div><button class="btn btn-ghost small-btn" id="autoSpeakBtn" onclick="App.toggleAutoSpeak()">开</button></div></div><div id="privateServicePanel" class="settings-group"></div></div><div><div class="settings-group"><h3 class="settings-heading">备份与同步</h3><div class="setting-row">
         <div><div class="setting-name">导出学习记录</div><div class="setting-desc">备份错题本、进度与打卡</div></div>
         <button class="btn btn-ghost small-btn" onclick="App.exportData()">导出</button>
       </div>
@@ -416,16 +417,12 @@
           <button class="btn btn-primary small-btn" onclick="App.doPasteImport()">导入</button>
         </div>
       </div>
-      <div class="setting-row">
-        <div><div class="setting-name">答完自动朗读</div><div class="setting-desc">揭晓答案时自动读一遍（图书馆可关）</div></div>
-        <button class="btn btn-ghost small-btn" id="autoSpeakBtn" onclick="App.toggleAutoSpeak()">开</button>
-      </div>
-      <div class="setting-row danger">
+      </div><details class="settings-group danger-zone"><summary>高级操作 · 清空数据</summary><div class="setting-row danger">
         <div><div class="setting-name">清空全部数据</div><div class="setting-desc">需连续确认两次，不可恢复</div></div>
         <button class="btn btn-danger" id="clearBtn" onclick="App.clearAll()">清空</button>
       </div>
-    </div>
-    <p class="about">词频通 V1.4 · 词表来自 KyleBing/english-vocabulary，音标与例句来自 dictionaryapi.dev 与 CMU 发音词典，词频参考 Google 20k 词表。以通用词频近似考频，仅供学习参考。</p>
+    </details></div></div>
+    <p class="about">词频通 V1.6 · 词表来自 KyleBing/english-vocabulary，音标与例句来自 dictionaryapi.dev 与 CMU 发音词典，词频参考 Google 20k 词表。以通用词频近似考频，仅供学习参考。</p>
   </section>
 
   <nav class="bottom-nav">
@@ -445,6 +442,6 @@
 <script src="essay_data.js?v=20261208c"></script>
 <script src="exam_audit.js?v=20261209audit"></script>
 <script src="exam_expansion.js?v=20261210ui"></script>
-<script src="app.js?v=20261210ui"></script>
+<script src="app.js?v=20261210adaptive"></script>
 </body>
 </html>
