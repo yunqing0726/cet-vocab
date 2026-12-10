@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "20261210a",
+  "version": "20261210b",
   "source_note": "真题专项词汇整理；词形来自现有整理备注，未独立核对原试卷。公共词库不含个人答错情况、手写标记或复习记录。",
   "entries": [
     {
@@ -4055,6 +4055,355 @@
       "forms": [],
       "sources": [
         "IELTS样题主题拓展（非原题词频）｜IELTS 学术阅读｜https://www.ielts.org/take-a-test/preparation-resources/sample-test-questions/academic-test"
+      ]
+    },
+    {
+      "word": "scar",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n/v",
+          "t": "伤疤；疤痕；给……留下伤疤或创伤"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "通用词汇补充"
+      ],
+      "notes": [
+        "音标：/skɑːr/",
+        "a scar on one's cheek 脸颊上的疤痕；leave a scar 留下伤疤",
+        "The cut left a small scar. 那道伤口留下了一道小疤。"
+      ],
+      "forms": [
+        "scars",
+        "scarred",
+        "scarring"
+      ],
+      "sources": [
+        "通用词汇补充｜主题拓展（非原题词频）"
+      ]
+    },
+    {
+      "word": "cheek",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "脸颊；口语中也指厚颜无耻"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "通用词汇补充"
+      ],
+      "notes": [
+        "音标：/tʃiːk/",
+        "on the cheek 在脸颊上；kiss sb. on the cheek 亲吻某人的脸颊；区别 chin 下巴",
+        "She had a scar on her cheek. 她的脸颊上有一道疤。"
+      ],
+      "forms": [
+        "cheeks"
+      ],
+      "sources": [
+        "通用词汇补充｜主题拓展（非原题词频）"
+      ]
+    },
+    {
+      "word": "ugly",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "adj",
+          "t": "丑陋的；难看的；令人不快的"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "通用词汇补充"
+      ],
+      "notes": [
+        "音标：/ˈʌɡli/",
+        "an ugly scar 难看的伤疤；an ugly situation 糟糕的局面",
+        "The argument turned ugly. 争论演变得很不愉快。"
+      ],
+      "forms": [
+        "uglier",
+        "ugliest"
+      ],
+      "sources": [
+        "通用词汇补充｜主题拓展（非原题词频）"
+      ]
+    },
+    {
+      "word": "ridiculous",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "adj",
+          "t": "荒谬的；可笑的；离谱的"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "通用词汇补充"
+      ],
+      "notes": [
+        "音标：/rɪˈdɪkjələs/",
+        "a ridiculous idea 荒谬的想法；look ridiculous 显得可笑；ridiculously adv. 荒谬地；极其",
+        "It is ridiculous to judge people only by their appearance. 仅凭外表评价人很荒谬。"
+      ],
+      "forms": [],
+      "sources": [
+        "通用词汇补充｜主题拓展（非原题词频）"
+      ]
+    },
+    {
+      "word": "defect",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n/v",
+          "t": "名词：缺陷；缺点；动词：叛离、投向另一方"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "通用词汇补充"
+      ],
+      "notes": [
+        "音标：/ˈdiːfekt/（名词）；/dɪˈfekt/（动词）",
+        "a minor defect 小缺陷；a manufacturing defect 制造缺陷；defective adj. 有缺陷的",
+        "The product has a small defect. 产品有一个小缺陷。"
+      ],
+      "forms": [
+        "defects"
+      ],
+      "sources": [
+        "通用词汇补充｜主题拓展（非原题词频）"
+      ]
+    },
+    {
+      "word": "distracting",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "adj",
+          "t": "令人分心的；使人注意力分散的"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "通用词汇补充"
+      ],
+      "notes": [
+        "音标：/dɪˈstræktɪŋ/",
+        "a distracting noise 令人分心的噪声；distract v. 使分心；distracted adj. 心不在焉的；distraction n. 干扰",
+        "The background noise was distracting. 背景噪声令人分心。"
+      ],
+      "forms": [],
+      "sources": [
+        "通用词汇补充｜主题拓展（非原题词频）"
+      ]
+    },
+    {
+      "word": "certain",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "adj",
+          "t": "确定的；确信的；某个；某些"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "通用词汇补充"
+      ],
+      "notes": [
+        "音标：/ˈsɜːrtn/",
+        "be certain of sth. 对某事确信；a certain degree of 一定程度的；for certain 确定地；certainty n. 确定性",
+        "Certain habits are difficult to change. 某些习惯很难改变。"
+      ],
+      "forms": [],
+      "sources": [
+        "通用词汇补充｜主题拓展（非原题词频）"
+      ]
+    },
+    {
+      "word": "uniqueness",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "n",
+          "t": "独特性；独一无二的特点"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "通用词汇补充"
+      ],
+      "notes": [
+        "音标：/juˈniːknəs/",
+        "the uniqueness of sth. 某事物的独特性；unique adj. 独特的",
+        "We should appreciate the uniqueness of each person. 我们应欣赏每个人的独特之处。"
+      ],
+      "forms": [],
+      "sources": [
+        "通用词汇补充｜主题拓展（非原题词频）"
+      ]
+    },
+    {
+      "word": "self-conscious",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "adj",
+          "t": "因在意他人看法而拘谨、不自在的；过于在意自己的"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "通用词汇补充"
+      ],
+      "notes": [
+        "音标：/ˌself ˈkɑːnʃəs/",
+        "feel self-conscious about sth. 因某事感到不自在；self-consciousness n. 拘谨或强烈的自我意识",
+        "He felt self-conscious about speaking in public. 他在公共场合讲话时感到不自在。"
+      ],
+      "forms": [],
+      "sources": [
+        "通用词汇补充｜主题拓展（非原题词频）"
+      ]
+    },
+    {
+      "word": "insecure",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "adj",
+          "t": "缺乏安全感或自信的；不安全的；不稳定的"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "通用词汇补充"
+      ],
+      "notes": [
+        "音标：/ˌɪnsɪˈkjʊr/",
+        "feel insecure about sth. 对某事缺乏自信；an insecure job 不稳定的工作；insecurity n. 不安全感",
+        "She sometimes feels insecure about her abilities. 她有时对自己的能力缺乏自信。"
+      ],
+      "forms": [],
+      "sources": [
+        "通用词汇补充｜主题拓展（非原题词频）"
+      ]
+    },
+    {
+      "word": "superficial",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "adj",
+          "t": "表面的；肤浅的；浅表的"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "通用词汇补充"
+      ],
+      "notes": [
+        "音标：/ˌsuːpərˈfɪʃəl/",
+        "a superficial understanding 肤浅的理解；a superficial wound 浅表伤口；反义 thorough 彻底的",
+        "A superficial reading may miss the main idea. 粗浅的阅读可能错过主旨。"
+      ],
+      "forms": [],
+      "sources": [
+        "通用词汇补充｜主题拓展（非原题词频）"
+      ]
+    },
+    {
+      "word": "selfish",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "adj",
+          "t": "自私的；只顾自己的"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "通用词汇补充"
+      ],
+      "notes": [
+        "音标：/ˈselfɪʃ/",
+        "selfish behaviour 自私的行为；selfishness n. 自私；selfless adj. 无私的",
+        "It is selfish to ignore other people's needs. 无视他人的需要是自私的。"
+      ],
+      "forms": [],
+      "sources": [
+        "通用词汇补充｜主题拓展（非原题词频）"
+      ]
+    },
+    {
+      "word": "insane",
+      "levels": [
+        4,
+        6
+      ],
+      "meanings": [
+        {
+          "p": "adj",
+          "t": "极不理智的；荒唐的；疯狂的（口语）"
+        }
+      ],
+      "categories": [
+        "主题拓展（非原题词频）",
+        "通用词汇补充"
+      ],
+      "notes": [
+        "音标：/ɪnˈseɪn/",
+        "an insane idea 疯狂的想法；drive sb. insane 使某人烦躁得受不了；insanely adv. 极其；用于描述精神健康时可能不尊重",
+        "The noise was driving me insane. 那噪声快把我逼疯了。"
+      ],
+      "forms": [],
+      "sources": [
+        "通用词汇补充｜主题拓展（非原题词频）"
       ]
     }
   ]
