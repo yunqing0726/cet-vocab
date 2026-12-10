@@ -63,6 +63,7 @@
       <button class="menu-card" onclick="App.go('trans')"><span class="menu-ic"><svg><use href="#i-pen"/></svg></span><span class="menu-name">翻译作文</span><span class="menu-desc" id="transMenuStat">词块 · 限时作文</span></button>
       <button class="menu-card" style="grid-column:1 / -1;min-height:100px" onclick="App.go('college')"><span class="menu-ic"><svg><use href="#i-book"/></svg></span><span class="menu-name">大学英语单词</span><span class="menu-desc" id="collegeStat">综合教程 · 视听说教程 · 按单元背词</span></button>
     </div>
+    <button class="center-row" onclick="App.openExamPack('all')"><b>四六级 · 雅思真题与专项资料</b><span>主题词汇 · 听力 · 阅读 · 翻译 · 原站索引</span></button>
     <div class="predict-box" id="predictBox" style="display:none"></div>
 
     <details class="secondary-tools"><summary>更多学习工具</summary><div class="menu-grid">
@@ -78,6 +79,7 @@
     </div>
   </section>
 
+  <section id="view-expansion" class="view"><div class="step-head"><h2 class="sec-title">四六级 · 雅思专项资料库</h2><button class="link-btn" onclick="App.go('home')">返回首页</button></div><div id="expansionBody"></div></section>
   <section id="view-objective" class="view"><div class="step-head"><h2 class="sec-title">专项客观测试</h2><button class="link-btn" onclick="App.go('vocabcenter')">返回</button></div><div id="objectiveBody"></div></section>
   <section id="view-audit" class="view"><div class="step-head"><h2 class="sec-title">逐文件核对</h2><button class="link-btn" onclick="App.go('examcenter')">返回</button></div><div id="auditBody"></div></section>
   <section id="view-translationreview" class="view"><div class="step-head"><h2 class="sec-title">翻译实练</h2><button class="link-btn" onclick="App.go('trans')">返回</button></div><div id="translationReviewBody"></div></section>
@@ -264,6 +266,7 @@
       <h2 class="sec-title">翻译 · 作文</h2>
       <button class="link-btn" onclick="App.go('home')">返回</button>
     </div>
+    <button class="center-row" onclick="App.openExamPack('translation')"><b>四六级翻译 · 雅思主题迁移</b><span>原站真题 · 原创汉译英 · 参考译文</span></button>
     <button class="center-row" onclick="App.go('translationreview')"><b>翻译实练与批改</b><span>离线检查 · ChatGPT反馈导入</span></button>
     <button class="center-row" onclick="App.go('writing')"><b>作文实写与订正</b><span>30分钟 · 实时词数 · 草稿与修改记录</span></button>
     <div class="tt-tabs">
@@ -434,9 +437,10 @@
 
 <script src="data.js?v=20261208c"></script>
 <script src="book_data.js?v=20261208c"></script>
-<script src="trans_data.js?v=20261208c"></script>
+<script src="trans_data.js?v=20261210a"></script>
 <script src="essay_data.js?v=20261208c"></script>
 <script src="exam_audit.js?v=20261209audit"></script>
-<script src="app.js?v=20261209first-round"></script>
+<script src="exam_expansion.js?v=20261210a"></script>
+<script src="app.js?v=20261210a"></script>
 </body>
 </html>
