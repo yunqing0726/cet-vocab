@@ -2,10 +2,10 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#f6f2e9">
 <title>词频通 · 四六级词汇手册</title>
-<link rel="stylesheet" href="style.css?v=20261209audit">
+<link rel="stylesheet" href="style.css?v=20261210ui">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 </head>
@@ -153,9 +153,13 @@
         <div class="phrase-box" id="answerColloc" style="display:none"></div>
         <div class="answer-ex" id="answerEx"></div>
         <div class="freq-badge" id="answerFreq"></div>
+        <details id="quizExtra" class="quiz-detail" style="display:none"><summary>补充词义、搭配与来源</summary><div id="quizExtraBody"></div></details>
+        <details id="quizSkills" class="quiz-detail" style="display:none"><summary>分项掌握指数 <span>展开查看</span></summary><div id="quizSkillsBody"></div></details>
       </div>
     </div>
 
+    <p class="tip" id="quizTip" role="status" aria-live="polite"></p>
+    <div id="quizDock" class="quiz-dock" role="group" aria-label="测验操作">
     <div class="answer-actions" id="quizActions">
       <button class="btn btn-ghost" onclick="App.answer(false)">不认识</button>
       <button class="btn btn-primary" onclick="App.answer(true)">认识</button>
@@ -163,15 +167,15 @@
     <div class="answer-actions" id="revealActions" style="display:none">
       <button class="btn btn-ghost" id="undoBtn" onclick="App.undo()" style="display:none"><svg class="btn-ic"><use href="#i-undo"/></svg>撤销</button>
       <button class="btn btn-skip" onclick="App.markTooEasy()">太简单</button>
-      <button class="btn btn-primary" onclick="App.nextWord()">下一个<svg class="btn-ic"><use href="#i-arrow"/></svg></button>
+      <button class="btn btn-primary quiz-next" onclick="App.nextWord()">下一词<svg class="btn-ic"><use href="#i-arrow"/></svg></button>
     </div>
     <!-- 回看已答题目：改答 -->
     <div class="answer-actions" id="changeActions" style="display:none">
-      <button class="btn btn-ghost" onclick="App.answer(false)">改为不认识</button>
-      <button class="btn btn-primary" onclick="App.answer(true)">改为认识</button>
-      <button class="btn btn-ghost small-btn" onclick="App.nextWord()">下一个</button>
+      <button class="btn btn-ghost edit-answer" onclick="App.answer(false)">改为不认识</button>
+      <button class="btn btn-ghost edit-answer" onclick="App.answer(true)">改为认识</button>
+      <button class="btn btn-primary quiz-next" onclick="App.nextWord()">下一词<svg class="btn-ic"><use href="#i-arrow"/></svg></button>
     </div>
-    <p class="tip" id="quizTip"></p>
+    </div>
   </section>
 
   <!-- 太简单列表 -->
@@ -440,7 +444,7 @@
 <script src="trans_data.js?v=20261210a"></script>
 <script src="essay_data.js?v=20261208c"></script>
 <script src="exam_audit.js?v=20261209audit"></script>
-<script src="exam_expansion.js?v=20261210a"></script>
-<script src="app.js?v=20261210quizlog"></script>
+<script src="exam_expansion.js?v=20261210ui"></script>
+<script src="app.js?v=20261210ui"></script>
 </body>
 </html>

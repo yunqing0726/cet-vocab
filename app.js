@@ -1154,8 +1154,10 @@ function showQuiz(){
   document.getElementById('spellInput').value='';
   document.getElementById('quizTip').textContent='';
   renderAnsStrip();
-  save();
-  if(isSpell) setTimeout(function(){ document.getElementById('spellInput').focus(); },100);
+  var previous=ss.ans&&ss.ans[wAnsKey(ss.mode,w)],dock=document.getElementById('quizDock');if(dock)dock.style.display=isSpell&&!previous?'none':'block';
+  if(previous){renderReveal(w,previous.known);document.getElementById('revealActions').style.display='none';document.getElementById('changeActions').style.display='flex';document.getElementById('spellBox').style.display='none';document.querySelectorAll('#changeActions .edit-answer').forEach(function(b){b.style.display=isSpell?'none':'';});document.getElementById('quizTip').textContent='已保存 · '+(previous.known?'认识':'不认识')+'，可'+(isSpell?'继续下一词':'改答或继续下一词');}
+  save();window.scrollTo(0,0);
+  if(isSpell&&!previous) setTimeout(function(){ document.getElementById('spellInput').focus(); },100);
 }
 function advancePhase(){
   var ss=S.session;
@@ -1384,14 +1386,19 @@ function otherBookGloss(w){
 }
 /* 只负责把答案区渲染出来（不写状态），reveal 和「回看已答题目」共用 */
 function renderReveal(w, known){
-  try{renderRevealDetails(w,known);}catch(e){var mean=(Array.isArray(w.m)?w.m:[]).filter(Boolean).map(function(x){return esc(x.t||'');}).join('；');document.getElementById('answerMean').innerHTML=esc(w.w)+'<br>'+(mean||'释义暂不可用');['answerPhrases','answerColloc','answerEx','answerFreq'].forEach(function(id){var el=document.getElementById(id);if(el){el.textContent='';el.style.display='none';}});document.getElementById('answerReveal').style.display='block';document.getElementById('quizActions').style.display='none';document.getElementById('revealActions').style.display='flex';document.getElementById('changeActions').style.display='none';document.getElementById('undoBtn').style.display='inline-flex';document.getElementById('quizTip').textContent='答案已保存；部分扩展解析暂不可用，可继续下一题。';}
+  var dock=document.getElementById('quizDock');if(dock)dock.style.display='block';
+  document.getElementById('spellBox').style.display='none';
+  try{renderRevealDetails(w,known);}catch(e){var mean=(Array.isArray(w.m)?w.m:[]).filter(Boolean).map(function(x){return esc(x.t||'');}).join('；');document.getElementById('answerMean').innerHTML=esc(w.w)+'<br>'+(mean||'释义暂不可用');['answerPhrases','answerColloc','answerEx','answerFreq','quizExtra','quizSkills'].forEach(function(id){var el=document.getElementById(id);if(el){el.textContent='';el.style.display='none';}});document.getElementById('answerReveal').style.display='block';document.getElementById('quizActions').style.display='none';document.getElementById('revealActions').style.display='flex';document.getElementById('changeActions').style.display='none';document.getElementById('undoBtn').style.display='inline-flex';document.getElementById('quizTip').textContent='答案已保存；部分扩展解析暂不可用，可继续下一题。';}
 }
 function renderRevealDetails(w, known){
   var mean=(w.m||[]).map(function(x){ return (x.p?'<span class="pos">'+esc(x.p)+'.</span>':'')+esc(x.t); }).join('；');
   var og=otherBookGloss(w);
   document.getElementById('answerMean').innerHTML='<span class="pos" style="font-family:Times New Roman,serif">'+esc(w.w)+' '+esc(w.ipa||'')+'</span><br>'+(mean||'—')
     +(og?'<br><span class="zh-book">'+esc(og)+'</span>':'')
-    +(w.zb?'<br><span class="zh-book">书中义：'+esc(w.zb)+'</span>':'')+examInfo(w)+(S.session&&S.session.mode==='main'?skillSummary(w):'');
+    +(w.zb?'<br><span class="zh-book">书中义：'+esc(w.zb)+'</span>':'');
+  var extras=document.getElementById('quizExtra'),extraHTML=examInfo(w),skills=document.getElementById('quizSkills');
+  if(extras){extras.open=false;extras.style.display=extraHTML?'block':'none';document.getElementById('quizExtraBody').innerHTML=extraHTML;}
+  if(skills){skills.open=false;var showSkills=S.session&&S.session.mode==='main';skills.style.display=showSkills?'block':'none';document.getElementById('quizSkillsBody').innerHTML=showSkills?skillSummary(w):'';}
   var pb=document.getElementById('answerPhrases');
   if(w.ph && w.ph.length){
     pb.innerHTML='<div class="phrase-title">常用短语</div>'+w.ph.slice(0,5).map(function(p){
@@ -1447,27 +1454,21 @@ function renderAnsStrip(){
     var cls='ans-dot';
     if(i===ss.idx) cls+=' cur';
     if(a) cls+=a.known?' ok':' bad';
-    return '<button class="'+cls+'" onclick="App.jumpTo('+i+')" title="第'+(i+1)+'题 '+esc(w.w)+'">'+(i+1)+'</button>';
+    return '<button class="'+cls+'" onclick="App.jumpTo('+i+')" title="第'+(i+1)+'题 '+esc(w.w)+'" aria-label="第'+(i+1)+'题'+(a?(a.known?'，认识':'，不认识'):'，未答')+'" '+(i===ss.idx?'aria-current="step"':'')+'>'+(i+1)+'</button>';
   }).join('');
+  var active=box.querySelector&&box.querySelector('.cur');if(active&&typeof active.offsetLeft==='number'&&typeof box.clientWidth==='number'){var left=active.offsetLeft-box.offsetLeft;if(left<box.scrollLeft||left+active.offsetWidth>box.scrollLeft+box.clientWidth)box.scrollLeft=Math.max(0,left-box.clientWidth/2+active.offsetWidth/2);}
 }
 /* 跳到第 i 题。已答过的会把答案亮出来，并给出「改为认识/改为不认识」两个按钮。 */
 function jumpTo(i){
-  var ss=S.session;
-  if(!ss || !ss.queue) return;
-  i=parseInt(i,10);
-  if(isNaN(i) || i<0 || i>=ss.queue.length) return;
-  ss.idx=i; save(); showQuiz();
-  var w=ss.queue[i], a=ss.ans && ss.ans[wAnsKey(ss.mode,w)];
-  if(a){
-    renderReveal(w, a.known);
-    document.getElementById('revealActions').style.display='none';
-    document.getElementById('changeActions').style.display='flex';
-    document.querySelectorAll('#changeActions button').forEach(function(b,j){b.style.display=ss.type==='spell'&&j<2?'none':'';});
-    document.getElementById('quizTip').textContent='第 '+(i+1)+' 题你之前选了「'+(a.known?'认识':'不认识')+'」，可以改成另一个';
-  }
+  var ss=S.session;if(!ss||!Array.isArray(ss.queue))return;
+  i=parseInt(i,10);if(!Number.isInteger(i)||i<0||i>=ss.queue.length)return;
+  var prev=ss.idx;ss.idx=i;if(!save()){ss.idx=prev;return;}showQuiz();
 }
 function nextWord(){
-  var ss=S.session; ss.idx++; save(); showQuiz();
+  var ss=S.session;if(!ss||!Array.isArray(ss.queue))return;
+  var w=ss.queue[ss.idx];if(!w||!(ss.ans&&ss.ans[wAnsKey(ss.mode,w)])){toast('请先完成当前词的作答');return;}
+  var old=ss.idx,next=old+1;if(next>=ss.queue.length){var pending=ss.queue.findIndex(function(x){return !(ss.ans&&ss.ans[wAnsKey(ss.mode,x)]);});if(pending>=0)next=pending;}
+  ss.idx=next;if(!save()){ss.idx=old;return;}showQuiz();
 }
 function markTooEasy(){
   var w=S.current, wk=wordKey(w);
@@ -2485,7 +2486,7 @@ var DRIVE_CFG='cet_private_drive_config_v1';
 function hydrateExamWords(){ALL=buildExamPool(EXAM_BASE,allExamEntries(S));_cetWords=null;_keyMap=null;_wordMap=null;_impRange=null;}
 function examInfo(w){
   var e=w.exam||allExamEntries(S).find(function(x){return x.word===examKey(w.w);});if(!e)return '';
-  var arr=function(x){return Array.isArray(x)?x.filter(Boolean):[];};var lines=[(arr(e.categories).indexOf('主题拓展（非原题词频）')>=0?'来源及主题释义：':'真题释义：')+arr(e.meanings).map(function(m){return (m.p?m.p+' ':'')+(m.t||'');}).join('；'),arr(e.categories).length?'分类：'+arr(e.categories).join(' / '):'',arr(e.forms).length?'原题词形：'+arr(e.forms).join(' / '):'',arr(e.notes).length?'搭配与备注：'+arr(e.notes).join('；'):'',arr(e.sources).length?'来源：'+arr(e.sources).join('；'):''];
+  var arr=function(x){return Array.isArray(x)?x.filter(Boolean):[];};var lines=[(arr(e.categories).indexOf('主题拓展（非原题词频）')>=0?'补充释义：':'真题释义：')+arr(e.meanings).map(function(m){return (m.p?m.p+' ':'')+(m.t||'');}).join('；'),arr(e.categories).length?'分类：'+arr(e.categories).join(' / '):'',arr(e.forms).length?(arr(e.categories).indexOf('主题拓展（非原题词频）')>=0?'相关词形：':'原题词形：')+arr(e.forms).join(' / '):'',arr(e.notes).length?'搭配与备注：'+arr(e.notes).join('；'):'',arr(e.sources).length?'来源：'+arr(e.sources).join('；'):''];
   return '<div class="ov-note-ex">'+lines.filter(Boolean).map(esc).join('<br>')+'</div>';
 }
 function driveConfig(){try{return JSON.parse(localStorage.getItem(DRIVE_CFG)||'null');}catch(e){return null;}}
@@ -2820,7 +2821,7 @@ function openExamPack(tab){packTab=packTabOK(tab);packFamily='';go('expansion');
 function setPackFamily(v){packFamily=['CET','IELTS'].includes(v)?v:'';renderExamPack();}
 function setPackTab(v){packTab=packTabOK(v);renderExamPack();}
 function familyMatch(s){return !!s&&(!packFamily||(packFamily==='CET'?s.exam.indexOf('CET')===0:s.exam==='IELTS'));}
-function packMatches(id){return familyMatch(packSource(id));}
+function packMatches(id){return id==null?!packFamily:familyMatch(packSource(id));}
 function renderExamPack(){
  packStopSpeech();packListenId='';packTranslationId='';var el=document.getElementById('expansionBody');if(!el)return;
  var labels={all:'全部',vocab:'词汇',listening:'听力',reading:'阅读',translation:'翻译',writing:'写作'},types={listening:'听力',reading:'阅读',translation:'翻译',writing:'写作'};
@@ -2835,7 +2836,7 @@ function renderExamPack(){
  html+='<h3>原站真题 / 官方样题入口（'+refs.length+'）</h3>'+refs.map(packLink).join('')+(refs.length?'':'<p class="daily-note">此考试无对应题型，切换专项浏览其他资料。</p>')+'<button class="btn btn-ghost wide" onclick="App.go(\'audit\')">原有四六级逐文件目录核对</button>';
  el.innerHTML=html;
 }
-function packWord(g,x){var existing=ALL.find(function(w){return examKey(w.w)===x.word;});var m={p:x.p,t:x.t};if(existing){return Object.assign({},existing,{m:[m].concat((existing.m||[]).filter(function(z){return z.t!==m.t;})),ph:(existing.ph||[]).slice()});}return {w:x.word,m:[m],ipa:'',f:99999,l:4,ph:[],sen:[],examOnly:true};}
+function packWord(g,x){var existing=ALL.find(function(w){return examKey(w.w)===x.word;});var m={p:x.p,t:x.t},supplement=allExamEntries(S).find(function(e){return e.word===x.word;});if(existing){return Object.assign({},existing,{ipa:existing.ipa||x.ipa||'',m:[m].concat((existing.m||[]).filter(function(z){return z.t!==m.t;})),ph:(existing.ph||[]).slice(),exam:supplement||existing.exam});}return {w:x.word,m:[m],ipa:x.ipa||'',f:99999,l:4,ph:[],sen:[],exam:supplement,examOnly:true};}
 function trainPackWords(i){var g=examPack.groups[i];if(!g)return;var q=g.words.map(function(x){return packWord(g,x);});if(!q.length)return;if(S.session&&S.session.queue&&S.session.queue.length&&!confirm('新主题训练将替换未完成测验，已保存的学习记录不变。继续？'))return;startQuiz('normal',{queue:q});}
 function speakPackWord(i,j){var g=examPack.groups[i],x=g&&g.words[j];if(!x)return;packSpeak(x.word,0.9,null);}
 function openPackReading(i){var d=examPack.reading[i];if(!d)return;var id='pack-r-'+d.id,r=getPractice(id),s=JSON.stringify(d);if(!r){if(!putPractice(id,{kind:'reading',title:d.title,text:s,notes:'',started:ts(),finished:0,revisions:[]}))return;r=getPractice(id);}try{go('reading');readData=parseReading(r.text);readData.source+=' · 主题参考见专项资料库';readId=id;readAnswers=JSON.parse(r.notes||'{}')||{};showReading();}catch(e){toast('阅读练习无法读取');}}
