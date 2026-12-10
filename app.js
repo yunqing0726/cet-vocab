@@ -66,6 +66,8 @@ function load(){
         if(S.tooEasy[w]===true){ S.tooEasy[w]=Date.now(); S.tooEasyLog.push({w:w,ts:S.tooEasy[w]}); }
       });
       if(!Array.isArray(S.wrongLog)) S.wrongLog=[];
+      else S.wrongLog=S.wrongLog.filter(function(it){return it!=null;});
+      if(Array.isArray(S.adaptiveLog))S.adaptiveLog=S.adaptiveLog.filter(function(it){return it!=null;});
       if(!S.adaptiveSeen || typeof S.adaptiveSeen!=='object') S.adaptiveSeen={};
       if(!S.learned || typeof S.learned!=='object') S.learned={};
       // 老数据：把 wrong/mastered 回填进学习账本，保证「做过的词」跨版本不丢
@@ -706,8 +708,8 @@ function replayTheta(){
   var wm=wordMap();
   // 必须用 mainWords（主轮原始 20 词）而不是 queue：进入重测轮后 queue 只剩不认识的那几个，
   // 只用 queue 会把主轮已答的题全丢掉，θ 就只算了重测那几个。
-  var seenW={}, ordered=(ss.mainWords&&ss.mainWords.length?ss.mainWords.slice():[]);
-  (ss.queue||[]).forEach(function(w){ if(!seenW[w.w]){ seenW[w.w]=1; if(ordered.indexOf(w)<0) ordered.push(w); } });
+  var seenW=new Set(),ordered=[];
+  (ss.mainWords||[]).concat(ss.queue||[]).forEach(function(w){var key=wordKey(w);if(!key||seenW.has(key))return;seenW.add(key);ordered.push(w);});
   ordered.forEach(function(w,i){
     ['main','retest','final'].forEach(function(m){
       var a=ss.ans && ss.ans[wAnsKey(m,w)];
@@ -1181,6 +1183,8 @@ function checkSpell(){
 function snapshot(w){
   var ss=S.session;
   var rec=ss.rec[wordKey(w)]||(ss.rec[wordKey(w)]={main:false,retest:false});
+  var prev=ss.ans&&ss.ans[wAnsKey(ss.mode,w)],oldLogs=[];
+  if(prev&&prev.logTs)S.wrongLog.forEach(function(it,i){if(it&&(it.k||it.w)===wordKey(w)&&it.ts===prev.logTs)oldLogs.push({index:i,entry:JSON.parse(JSON.stringify(it))});});
   return {
     word:w.w, key:wordKey(w),
     skillEventId:ss.mode==='main'?quizSkillId(w):null,prevSkillEvent:ss.mode==='main'?((S.skillEvents||{})[quizSkillId(w)]||null):null,
@@ -1191,7 +1195,7 @@ function snapshot(w){
     prevQueue:JSON.stringify(ss.queue),
     recMain:rec.main, recRetest:rec.retest,
     idx:ss.idx, correct:ss.correct, mode:ss.mode,round:ss.round,answerKey:wAnsKey(ss.mode,w),prevAnswer:ss.ans&&ss.ans[wAnsKey(ss.mode,w)]?JSON.parse(JSON.stringify(ss.ans[wAnsKey(ss.mode,w)])):null,prevLearned:JSON.parse(JSON.stringify(S.learned[wordKey(w)]||null)),
-    logLen:S.wrongLog.length,
+    logLen:S.wrongLog.length,removedAnswerLogs:oldLogs,addedAnswerLogTs:0,
     prevTheta:S.theta, prevThetaN:S.thetaN, prevThetaSeq:S.thetaSeq, prevAdaptiveLogLen:(S.adaptiveLog||[]).length,
     isRetest:ss.mode!=='main'
   };
@@ -1212,9 +1216,13 @@ function undo(){
   if(Object.prototype.hasOwnProperty.call(L,'prevLearned')){if(L.prevLearned)S.learned[w]=L.prevLearned;else delete S.learned[w];}
   // 撤销这一题的作答记录，否则题号条会显示旧答案、再答一次会重复回滚
   if(ss.ans){var undoKey=L.answerKey||ansKey(L.mode,w);if(L.prevAnswer)ss.ans[undoKey]=L.prevAnswer;else delete ss.ans[undoKey];}
-  S.wrongLog.length=L.logLen;
+  if(Array.isArray(L.removedAnswerLogs)){
+    if(L.addedAnswerLogTs)S.wrongLog=S.wrongLog.filter(function(it){return it!=null&&!((it.k||it.w)===w&&it.ts===L.addedAnswerLogTs);});
+    L.removedAnswerLogs.forEach(function(x){if(x&&x.entry&&!S.wrongLog.some(function(it){return it&&(it.k||it.w)===(x.entry.k||x.entry.w)&&it.ts===x.entry.ts;}))S.wrongLog.splice(Math.max(0,Math.min(S.wrongLog.length,x.index)),0,x.entry);});
+  }else if(Number.isInteger(L.logLen)&&L.logLen>=0)S.wrongLog.length=Math.min(S.wrongLog.length,L.logLen);
+  S.wrongLog=S.wrongLog.filter(function(it){return it!=null;});
   // 撤销时把能力值也回滚，否则撤销会双重计数
-  if(L.prevAdaptiveLogLen!==undefined) (S.adaptiveLog||[]).length=L.prevAdaptiveLogLen;
+  if(Number.isInteger(L.prevAdaptiveLogLen)&&L.prevAdaptiveLogLen>=0&&Array.isArray(S.adaptiveLog))S.adaptiveLog.length=Math.min(S.adaptiveLog.length,L.prevAdaptiveLogLen);
   if(L.prevTheta!==undefined){ S.theta=L.prevTheta; S.thetaN=L.prevThetaN; }
   else replayTheta();
   save(); showQuiz(); toast('已撤销「'+L.word+'」，可以重新作答');
@@ -1235,7 +1243,7 @@ function revertWordAnswer(w, mode){
   ss.rec[wk]={main:a.prevRecMain, retest:a.prevRecRetest};
   if(a.wasUnknown){ if(!ss.unknown.some(function(y){return wordKey(y)===wk;})) ss.unknown.push(w); }
   else ss.unknown=ss.unknown.filter(function(y){ return wordKey(y)!==wk; });
-  if(a.logTs) S.wrongLog=S.wrongLog.filter(function(it){ return !((it.k||it.w)===wk && it.ts===a.logTs); });
+  if(a.logTs) S.wrongLog=S.wrongLog.filter(function(it){ return it!=null&&!((it.k||it.w)===wk && it.ts===a.logTs); });
   if(a.countedCorrect && ss.correct>0) ss.correct--;
   var day=S.daily[today()];
   if(day){
@@ -1317,6 +1325,7 @@ function applyQuizAnswer(known){
   // 自适应能力值（只有主轮计；重测轮是对同批词的强化，不重复算能力）
   var thetaCounted = !!(ss.mode==='main' && !w.isCollege && !w.examOnly && (ss.type==='normal'||ss.type==='wrong'));
   // 记住这一题，供题号条回看/改答
+  ss.hist[ss.hist.length-1].addedAnswerLogTs=logTsAdded;
   ss.ans[k]={known:!!known, mode:ss.mode,
     prevWrong:prevWrongSnap, prevMastered:prevMasteredSnap, prevLearned:prevLearnedSnap,
     wasUnknown:wasUnknown, wasNew:wasNew, prevRecMain:prevRecMain, prevRecRetest:prevRecRetest,
@@ -1391,7 +1400,7 @@ function renderRevealDetails(w, known){
   }else pb.style.display='none';
   var ex=document.getElementById('answerEx'); var parts=[];
   if(w.sen && w.sen.length){ w.sen.slice(0,2).forEach(function(s){ parts.push('• '+s.e+'\n  '+s.c); }); }
-  else if(w.df && w.df.length){ parts.push((w.isCollege?'英文释义：':'用法：')+w.df.join('；')); }
+  else if(w.df && w.df.length){ parts.push((w.isCollege?'英文释义：':'用法：')+w.df.join('；').replace('o for relating tot heuniversity degree of doctor','of or relating to a doctoral degree')); }
   else if(w.ex){ parts.push('例：'+w.ex); }
   ex.textContent=parts.length?parts.join('\n'):'提示：'+w.w+' 的常见搭配请结合释义记忆';
   ex.style.display='block';
@@ -1647,7 +1656,7 @@ function yesterdayWrongWords(){
   var y=yesterdayKey(), seen={}, out=[];
   var km=keyMap();
   (S.wrongLog||[]).forEach(function(it){
-    if(it.date!==y) return;
+    if(!it||it.date!==y) return;
     var k=it.k||it.w;
     // 四六级和教材可能有同名单词：优先用错题记录指向的那本
     var w=km[k];
@@ -1737,7 +1746,7 @@ function renderWrongByDate(){
   var prefix=browseYear+'-'+String(browseMonth+1).padStart(2,'0');
   var byDate={};
   (S.wrongLog||[]).forEach(function(it){
-    if(!it.date || it.date.indexOf(prefix)!==0) return;
+    if(!it||!it.date || it.date.indexOf(prefix)!==0) return;
     // 两本错题本按「这个词属于哪本」分开统计
     var kk=it.k||it.w;
     var x=S.wrong[kk];
@@ -2166,7 +2175,7 @@ function normalizeBackup(o){
       };
     });
   }
-  if(Array.isArray(o.wrongLog)) out.wrongLog=o.wrongLog.slice();
+  if(Array.isArray(o.wrongLog)) out.wrongLog=o.wrongLog.filter(function(it){return it!=null;});
   if(o.daily && typeof o.daily==='object') out.daily=o.daily;
   // 自适应能力值
   if(typeof o.theta==='number') out.theta=o.theta;
@@ -2251,10 +2260,10 @@ function mergeBackup(inc){
   // 日志类：按内容去重合并
   function mergeLog(key, idFn){
     if(!Array.isArray(inc[key])) return;
-    S[key]=S[key]||[];
+    S[key]=(Array.isArray(S[key])?S[key]:[]).filter(function(it){return it!=null;});
     var seen={};
     S[key].forEach(function(it){ seen[idFn(it)]=1; });
-    inc[key].forEach(function(it){ var id=idFn(it); if(!seen[id]){ seen[id]=1; S[key].push(it); } });
+    inc[key].forEach(function(it){ if(!it)return;var id=idFn(it); if(!seen[id]){ seen[id]=1; S[key].push(it); } });
     S[key].sort(function(a,b){ return (a.ts||0)-(b.ts||0); });
   }
   mergeLog('tooEasyLog', function(it){ return it.w+'|'+it.ts; });
