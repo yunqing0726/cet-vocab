@@ -61,12 +61,12 @@
       <button class="menu-card" onclick="App.go('listen')"><span class="menu-ic"><svg><use href="#i-sound"/></svg></span><span class="menu-name">听力训练</span><span class="menu-desc" id="listenMenuStat">辨音 · 精听</span></button>
       <button class="menu-card" onclick="App.go('reading')"><span class="menu-ic"><svg><use href="#i-book"/></svg></span><span class="menu-name">真题阅读</span><span class="menu-desc">精读 · 答案定位</span></button>
       <button class="menu-card" onclick="App.go('trans')"><span class="menu-ic"><svg><use href="#i-pen"/></svg></span><span class="menu-name">翻译作文</span><span class="menu-desc" id="transMenuStat">词块 · 限时作文</span></button>
+      <button class="menu-card" style="grid-column:1 / -1;min-height:100px" onclick="App.go('college')"><span class="menu-ic"><svg><use href="#i-book"/></svg></span><span class="menu-name">大学英语单词</span><span class="menu-desc" id="collegeStat">综合教程 · 视听说教程 · 按单元背词</span></button>
     </div>
     <div class="predict-box" id="predictBox" style="display:none"></div>
 
     <details class="secondary-tools"><summary>更多学习工具</summary><div class="menu-grid">
 <button class="menu-card" onclick="App.go('privateimport')"><span class="menu-name">私人错题导入</span><span class="menu-desc">文本 / TSV / JSON</span></button>
-<button class="menu-card" onclick="App.go('college')"><span class="menu-name">大学英语</span><span class="menu-desc" id="collegeStat">教材单元</span></button>
 <button class="menu-card" onclick="App.go('wrongbook')"><span class="menu-name">错题本</span><span class="menu-desc" id="wrongCount">间隔复习</span></button>
 <button class="menu-card" onclick="App.go('tooeasy')"><span class="menu-name">太简单</span><span class="menu-desc" id="tooEasyStat">已标记</span></button>
 <button class="menu-card" onclick="App.go('print')"><span class="menu-name">导出单词书</span><span class="menu-desc">打印 / PDF</span></button></div></details>
