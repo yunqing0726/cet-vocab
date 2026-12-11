@@ -323,7 +323,7 @@ function go(v){
   if(v!=='audio'&&mediaURL)closeMedia();
   document.querySelectorAll('.view').forEach(function(el){ el.classList.remove('active'); });
   var el=document.getElementById('view-'+v); if(el) el.classList.add('active');
-  document.querySelectorAll('.bottom-nav button').forEach(function(b){ var nav=['quiz','college','listen','audio','reading','writing','trans','transquiz','essay','translationreview','objective','examcenter','expansion','audit','placement'].includes(v)?'vocabcenter':v;b.classList.toggle('on',b.getAttribute('data-nav')===nav); });
+  document.querySelectorAll('.bottom-nav button').forEach(function(b){ var nav=['quiz','college','listen','audio','reading','writing','trans','transquiz','essay','translationreview','objective','examcenter','expansion','audit','placement','ielts'].includes(v)?'vocabcenter':v;b.classList.toggle('on',b.getAttribute('data-nav')===nav); });
   if(v==='home') renderHome();
   if(v==='wrongbook') renderWrong();
   if(v==='tooeasy') renderTooEasy();
@@ -338,6 +338,7 @@ function go(v){
   if(v==='listen')renderListenHome();
   if(v==='privateimport')renderPrivateImport();
   if(v==='vocabcenter')vocabCenter();
+  if(v==='ielts')renderIELTS();
   if(v==='reading')readingHome();
   if(v==='writing')writingHome();
   if(v==='audio'){audioCenter();initTimedCaptions();offlinePanel();}
@@ -2700,8 +2701,8 @@ function setScheduler(mode){
  if(!save()){S.studyPrefs=before;return;}skillCacheRef=null;renderDiagnostic();toast(mode==='fsrs6'?'已使用 FSRS-6 分项调度':'已恢复旧分项调度');
 }
 
-var skillCacheRef=null,skillCache=null,hearing=null,hearingAudio=null,hearingSpeech=false,hearingToken=0,privatePreview=null;
-function skillIndex(){if(skillCacheRef!==S.skillEvents){skillCacheRef=S.skillEvents;skillCache=applyLocalSchedule(buildSkills(S.skillEvents));}return skillCache;}
+var skillCacheRef=null,skillCache=null,skillCacheMode=null,skillCacheWords=null,hearing=null,hearingAudio=null,hearingSpeech=false,hearingToken=0,privatePreview=null;
+function skillIndex(){var mode=schedulerMode();if(!skillCache||skillCacheRef!==S.skillEvents||skillCacheMode!==mode||skillCacheWords!==ALL){skillCacheRef=S.skillEvents;skillCacheMode=mode;skillCacheWords=ALL;skillCache=applyLocalSchedule(buildSkills(S.skillEvents));}return skillCache;}
 function skillId(){return (typeof crypto!=='undefined'&&crypto.randomUUID)?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);}
 function skillSet(id,e){var next=Object.assign(Object.create(null),S.skillEvents||{});next[id]=e;S.skillEvents=next;}
 function skillEvent(word,mode,ok,at){return {word:word,mode:mode,ok:!!ok,at:at,updated:at,deleted:false};}
@@ -2948,7 +2949,7 @@ function renderExamPack(){
  el.innerHTML=html;
 }
 function packWord(g,x){var existing=ALL.find(function(w){return examKey(w.w)===x.word;});var m={p:x.p,t:x.t},supplement=allExamEntries(S).find(function(e){return e.word===x.word;});if(existing){return Object.assign({},existing,{ipa:existing.ipa||x.ipa||'',m:[m].concat((existing.m||[]).filter(function(z){return z.t!==m.t;})),ph:(existing.ph||[]).slice(),exam:supplement||existing.exam});}return {w:x.word,m:[m],ipa:x.ipa||'',f:99999,l:4,ph:[],sen:[],exam:supplement,examOnly:true};}
-function trainPackWords(i){var g=examPack.groups[i];if(!g)return;var q=g.words.map(function(x){return packWord(g,x);});if(!q.length)return;if(S.session&&S.session.queue&&S.session.queue.length&&!confirm('新主题训练将替换未完成测验，已保存的学习记录不变。继续？'))return;startQuiz('normal',{queue:q});}
+function trainPackWords(i){var g=examPack.groups[i];if(!g)return;var src=packSource(g.source);if(src&&src.exam==='IELTS'){go('ielts');toast('雅思词汇进入独立训练，不计入四六级');return;}var q=g.words.map(function(x){return packWord(g,x);});if(!q.length)return;if(S.session&&S.session.queue&&S.session.queue.length&&!confirm('新主题训练将替换未完成测验，已保存的学习记录不变。继续？'))return;startQuiz('normal',{queue:q});}
 function speakPackWord(i,j){var g=examPack.groups[i],x=g&&g.words[j];if(!x)return;packSpeak(x.word,0.9,null);}
 function openPackReading(i){var d=examPack.reading[i];if(!d)return;var id='pack-r-'+d.id,r=getPractice(id),s=JSON.stringify(d);if(!r){if(!putPractice(id,{kind:'reading',title:d.title,text:s,notes:'',started:ts(),finished:0,revisions:[]}))return;r=getPractice(id);}try{go('reading');readData=parseReading(r.text);readData.source+=' · 主题参考见专项资料库';readId=id;readAnswers=JSON.parse(r.notes||'{}')||{};showReading();}catch(e){toast('阅读练习无法读取');}}
 function openPackListening(i){var d=examPack.listening[i];if(!d)return;packStopSpeech();packListenId=d.id;var id='pack-l-'+d.id,r=getPractice(id);if(!r){if(!putPractice(id,{kind:'listening',title:d.title,text:'{}',notes:'',started:ts(),finished:0,revisions:[]}))return;r=getPractice(id);}var ans={};try{ans=JSON.parse(r.text)||{};}catch(e){}
@@ -2963,7 +2964,38 @@ function savePackTranslation(i){var d=examPack.translation[i],p=document.getElem
 function copyPackReview(i){if(!savePackTranslation(i))return;var d=examPack.translation[i],r=getPractice('pack-t-'+d.id);copyLocalText(reviewPrompt('translation',d.cn,r.text));}
 
 function centerRow(title,sub,call){return '<button class="center-row" onclick="'+call+'"><b>'+esc(title)+'</b><span>'+esc(sub)+'</span></button>';}
-function vocabCenter(){var el=document.getElementById('vocabCenterBody');if(!el)return;el.innerHTML='<p class="daily-note">听读写独立记录；优先到期词和真题词。</p><div class="daily-metrics"><div><b>'+wrongDue().length+'</b><span>词汇到期</span></div><div><b>'+examTrainingPool().length+'</b><span>真题与主题词</span></div><div><b>'+hearingCounts().due+'</b><span>听力到期</span></div></div><h3 class="section-small">开始训练</h3><div class="entry-grid">'+[['自适应词汇','看词辨义',"App.startQuiz('normal')"],['看义拼写','拼写专项',"App.startQuiz('spell')"],['客观看词辨义','选择正确中文释义',"App.openObjective('recognition')"],['熟词僻义与语境','原创句中义专项',"App.openObjective('context')"],['真题词库','按年份、套卷和题型筛选',"App.go('examcenter')"],['四六级 · 雅思主题词汇','分主题背词及原站资源',"App.openExamPack('vocab')"],['大学英语单词','综合教程 · 视听说教程 · 按单元学习',"App.go('college')"],['词汇错题','间隔复习',"App.go('wrongbook')"],['听力薄弱词','独立听觉复习',"App.startHearing('listen',true)"],['私人错题导入','文本 / TSV / JSON',"App.go('privateimport')"]].map(function(x){return centerRow(x[0],x[1],x[2]);}).join('')+'</div>';}
+/* V69 optional IELTS practice; dedicated key, not part of CET skillEvents or exam frequency. */
+var ieltsState=null,ieltsRound=null;
+function ieltsLoad(){var M=window.CET_IELTS,items=window.CET_IELTS_ITEMS;if(!M||!items)throw Error('雅思模块未加载');return M.read(localStorage,items,ts());}
+function ieltsSave(next){try{ieltsState=window.CET_IELTS.write(localStorage,next,window.CET_IELTS_ITEMS,ts());return true;}catch(e){toast('雅思记录未确认保存，请勿清除浏览器数据');return false;}}
+function renderIELTS(){
+ var el=document.getElementById('ieltsBody');if(!el)return;ieltsRound=null;
+ try{ieltsState=ieltsLoad();}catch(e){el.innerHTML='<p class="daily-note">雅思记录无法读取，原数据未覆盖。请检查本机存储或导出原始记录。</p><button class="btn btn-ghost wide" onclick="App.exportIELTS(true)">导出原始记录</button>';return;}
+ var p=ieltsState.prefs,M=window.CET_IELTS,info=M.overview(ieltsState,window.CET_IELTS_ITEMS,ts()),names={listening:'听力场景词汇',reading:'阅读语境词汇',writing:'写作表达词汇',speaking:'口语表达词汇'};
+ var days='';if(p.date){var now=new Date();var todayUTC=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());var n=Math.round((Date.parse(p.date+'T00:00:00Z')-todayUTC)/86400000);days=n>=0?'距自设考试日 '+n+' 天':'自设考试日期已过';}
+ el.innerHTML='<p class="daily-note">可选雅思扩展 · 四六级主系统不变。当前仅为原创词汇与语境专项，不是完整雅思模拟考试，不预测 Band。听力、口语标签表示词汇应用场景，非听力/口语实测成绩。</p><div class="study-panel"><h3>我的雅思目标</h3><div class="filter-grid"><label>考试类别<select id="ieltsTrack"><option value="academic" '+(p.track==='academic'?'selected':'')+'>Academic 学术类</option><option value="general" '+(p.track==='general'?'selected':'')+'>General Training 培训类</option></select></label><label>目标 Band<select id="ieltsTarget">'+Array.from({length:17},function(_,i){var v=1+i/2;return '<option value="'+v+'" '+(p.target===v?'selected':'')+'>'+v.toFixed(1)+'</option>';}).join('')+'</select></label><label>考试日期<input id="ieltsDate" type="date" value="'+esc(p.date)+'"></label><label>每轮最多题数<select id="ieltsGoal">'+[10,20,30,40].map(function(v){return '<option '+(p.goal===v?'selected':'')+'>'+v+'</option>';}).join('')+'</select></label></div><p class="daily-note">'+esc(days)+' · 目标仅用于规划</p><button class="btn btn-ghost wide" onclick="App.saveIELTSPrefs()">保存雅思目标</button></div><h3>独立自适应词汇训练</h3><button class="btn btn-primary wide" onclick="App.startIELTS()">复习到期词，再练新词</button><div class="entry-grid">'+Object.keys(names).map(function(k){var x=info[k];return centerRow(names[k],x.tested+'/'+x.available+' 已测 · '+x.due+' 到期 · '+(x.n?x.ok+'/'+x.n+' 历史答对':'未测'),"App.startIELTS('"+k+"')");}).join('')+'</div><h3>官方资料</h3><a class="catalog-row" href="https://ielts.org/take-a-test/preparation-resources/sample-test-questions/'+(p.track==='academic'?'academic-test':'general-training-test')+'" target="_blank" rel="noopener noreferrer"><b>当前类别官方样题</b><small>听、说、读、写 · 外部入口</small></a><a class="catalog-row" href="https://ielts.org/take-a-test/your-results/ielts-scoring-in-detail" target="_blank" rel="noopener noreferrer"><b>官方评分说明</b></a><p class="daily-note">记录仅在当前浏览器；雅思备份与旧版四六级同步独立，需单独导出。旧主题训练历史不迁移、不删除。</p><button class="btn btn-ghost wide" onclick="App.exportIELTS(false)">导出雅思记录</button><label>合并雅思备份<input type="file" accept=".json,application/json" onchange="App.importIELTS(this)"></label>';
+}
+function saveIELTSPrefs(){
+ try{var M=window.CET_IELTS,state=ieltsLoad(),get=function(id){return document.getElementById(id).value;};var p=M.prefs({track:get('ieltsTrack'),target:+get('ieltsTarget'),date:get('ieltsDate'),goal:+get('ieltsGoal')});if(ieltsSave(Object.assign({},state,{prefs:p})))renderIELTS();}catch(e){toast('雅思设置未保存');}
+}
+function startIELTS(skill){
+ try{ieltsState=ieltsLoad();var q=window.CET_IELTS.select(ieltsState,window.CET_IELTS_ITEMS,ts(),skill,ieltsState.prefs.goal);ieltsRound={queue:q,i:0,ok:0,n:0,locked:false};showIELTSQuestion();}catch(e){toast('雅思训练未启动，原记录不变');}
+}
+function showIELTSQuestion(){
+ var el=document.getElementById('ieltsBody'),r=ieltsRound;if(!el||!r)return;
+ if(r.i>=r.queue.length){el.innerHTML='<h3>'+(r.queue.length?'本轮完成':'暂无到期或未测题')+'</h3><p>'+r.ok+' / '+r.n+' 实际答对</p><p class="daily-note">这是词汇专项正确率，不是雅思分数。</p><button class="btn btn-primary wide" onclick="App.go(\'ielts\')">返回雅思中心</button>';return;}
+ var item=r.queue[r.i];r.order=shuffle([0,1,2,3]);r.locked=false;
+ el.innerHTML='<button class="link-btn" onclick="App.go(\'ielts\')">返回雅思中心</button><div class="step-head"><b>原创语境词汇 · '+esc(item.track==='shared'?'通用':item.track)+'</b><span>'+(r.i+1)+' / '+r.queue.length+'</span></div><div class="quiz-card"><p lang="en">'+esc(item.prompt)+'</p><h3>'+esc(item.target)+'</h3></div>'+r.order.map(function(k){return '<button class="btn btn-ghost hearing-option ielts-option" onclick="App.answerIELTS('+k+')">'+esc(item.options[k])+'</button>';}).join('')+'<div id="ieltsFeedback" aria-live="polite"></div><button id="ieltsNext" class="btn btn-ghost wide" onclick="App.nextIELTS()">跳过（不计分）</button>';
+}
+function answerIELTS(choice){
+ var r=ieltsRound;if(!r||r.locked||!r.order.includes(choice))return;var item=r.queue[r.i],ok=choice===item.answer;
+ try{var state=ieltsLoad();if(state.prefs.track!==ieltsState.prefs.track){toast('考试类别已改变，请重新开始');return;}var next=window.CET_IELTS.answer(state,window.CET_IELTS_ITEMS,item,choice,skillId(),ts());if(!ieltsSave(next))return;r.locked=true;r.n++;if(ok)r.ok++;document.querySelectorAll('.ielts-option').forEach(function(b){b.disabled=true;});document.getElementById('ieltsFeedback').innerHTML='<div class="skill-mini"><b>'+(ok?'正确':'错误')+'</b><p>正确答案：'+esc(item.options[item.answer])+'</p><p>'+esc(item.explanation)+'</p></div>';document.getElementById('ieltsNext').textContent='下一题';}catch(e){toast('雅思作答未保存');}
+}
+function nextIELTS(){if(!ieltsRound)return;ieltsRound.i++;showIELTSQuestion();}
+function exportIELTS(raw){try{var txt=raw?localStorage.getItem(window.CET_IELTS.KEY):JSON.stringify(ieltsLoad(),null,2);if(txt===null){toast('暂无雅思记录');return;}saveBlobFile(new Blob([txt],{type:'application/json'}),'cet-ielts-private-backup.json');}catch(e){toast('导出失败');}}
+function importIELTS(input){var file=input.files&&input.files[0];if(!file||file.size>5000000){toast('请选择5MB以内的雅思备份');return;}var rd=new FileReader();rd.onload=function(){try{var M=window.CET_IELTS,merged=M.merge(ieltsLoad(),JSON.parse(rd.result),window.CET_IELTS_ITEMS,ts());if(ieltsSave(merged)){toast('雅思记录已合并，保留本机目标');renderIELTS();}}catch(e){toast('备份校验失败，原记录不变');}};rd.onerror=function(){toast('读取失败');};rd.readAsText(file);}
+
+function vocabCenter(){var el=document.getElementById('vocabCenterBody');if(!el)return;el.innerHTML='<p class="daily-note">听读写独立记录；优先到期词和真题词。</p><div class="daily-metrics"><div><b>'+wrongDue().length+'</b><span>词汇到期</span></div><div><b>'+examTrainingPool().length+'</b><span>真题与主题词</span></div><div><b>'+hearingCounts().due+'</b><span>听力到期</span></div></div><h3 class="section-small">开始训练</h3><div class="entry-grid">'+[['自适应词汇','看词辨义',"App.startQuiz('normal')"],['看义拼写','拼写专项',"App.startQuiz('spell')"],['客观看词辨义','选择正确中文释义',"App.openObjective('recognition')"],['熟词僻义与语境','原创句中义专项',"App.openObjective('context')"],['真题词库','按年份、套卷和题型筛选',"App.go('examcenter')"],['四六级 · 雅思主题词汇','分主题背词及原站资源',"App.openExamPack('vocab')"],['雅思备考（可选）','Academic / General Training · 独立训练',"App.go('ielts')"],['大学英语单词','综合教程 · 视听说教程 · 按单元学习',"App.go('college')"],['词汇错题','间隔复习',"App.go('wrongbook')"],['听力薄弱词','独立听觉复习',"App.startHearing('listen',true)"],['私人错题导入','文本 / TSV / JSON',"App.go('privateimport')"]].map(function(x){return centerRow(x[0],x[1],x[2]);}).join('')+'</div>';}
 function stopWorkClock(){if(workClock!==null){clearInterval(workClock);workClock=null;}}
 function writingHome(){stopWorkClock();workId='';workList=listPractice('writing');document.getElementById('writingBody').innerHTML='<p class="daily-note">先写，再检查，再重写。每两三天做一次30分钟训练。</p>'+prompts.map(function(p,i){return centerRow(p[0],'原创作文训练 · 120—180词','App.newWriting('+i+')');}).join('')+centerRow('自定义作文题','粘贴自己的题目','App.newWriting(-1)')+'<h3 class="sec-title">我的草稿与订正</h3>'+workList.map(function(k,i){var r=getPractice(k);return centerRow(r.title,countEssay(r.text)+' 词 · '+(r.finished?'已提交':'草稿')+' · '+r.revisions.length+' 个版本','App.resumeWriting('+i+')');}).join('');}
 function newWriting(i){var p=prompts[i],title=p?p[0]:prompt('输入英文作文题干');if(!title||!title.trim())return;var id='w-'+skillId();if(putPractice(id,{kind:'writing',title:title.slice(0,500),text:'',notes:'',started:0,finished:0,revisions:[]})){workId=id;showWriting();}}
@@ -3000,7 +3032,7 @@ function showReading(){var d=readData;if(!d)return;
 function answerReading(i,j){
  if(!readData||!readData.questions[i]||!Number.isInteger(j)||j<0||j>3||Number.isInteger(readAnswers[i]))return;
  var at=ts(),key='passage:'+String(readId||sampleAttempt||'sample')+':'+i,events=Object.assign(Object.create(null),S.skillEvents||{}),answers=Object.assign({},readAnswers);
- answers[i]=j;events[key]=skillEvent('reading:'+String(readId||sampleAttempt||'sample')+':'+i,'passage',j===readData.questions[i].answer,at);
+ answers[i]=j;var packId=String(readId||'');var packItem=packId.indexOf('pack-r-')===0&&examPack.reading.find(function(x){return 'pack-r-'+x.id===packId;}),origin=packItem&&packSource(packItem.sourceId);if(!origin||origin.exam!=='IELTS')events[key]=skillEvent('reading:'+String(readId||sampleAttempt||'sample')+':'+i,'passage',j===readData.questions[i].answer,at);
  var next=Object.assign({},S,{skillEvents:events});
  if(readId){var r=getPractice(readId),records=Object.assign(Object.create(null),S.practiceRecords||{});records[readId]=Object.assign({},r,{notes:JSON.stringify(answers),updated:at});next.practiceRecords=records;}
  try{localStorage.setItem(LS,JSON.stringify(next));S=next;readAnswers=answers;var pass=document.getElementById('readPassage'),qs=document.getElementById('readQuestions'),sp=pass?pass.scrollTop:0,sq=qs?qs.scrollTop:0,sy=window.scrollY||0;showReading();pass=document.getElementById('readPassage');qs=document.getElementById('readQuestions');if(pass)pass.scrollTop=sp;if(qs)qs.scrollTop=sq;window.scrollTo(0,sy);}catch(e){toast('未保存作答，请重试');}
@@ -3144,7 +3176,7 @@ function openObjective(mode,word){
  var map=wordMap(),pool=mode==='context'?contextBank.filter(function(x){var w=map[x[0]];return word?x[0]===word:!!(w&&activeLevelWord(w)&&!S.tooEasy[w.w]);}):hearingPool().filter(function(w){return hearingGloss(w)&&!S.tooEasy[w.w]&&!S.tooEasy[wordKey(w)];});
  var ix=skillIndex(),idx=mode==='context'?ix.senseContext:ix[mode],now=ts(),weak=weakSenseWords(ix,now);
  function score(item){var w=mode==='context'?map[item[0]]:item,k=mode==='context'?contextSenseKey(item):wordKey(item),r=idx[k],name=mode==='context'?item[0]:item.w.toLowerCase(),priority=w?examPriority(w,importanceOf(w)):.25;return (r&&r.due<=now?8+Math.min(2,(now-r.due)/86400000/7):!r?3:0)+priority+(weak[name]||0)+(r&&!r.streak?1:0);}
- pool.sort(function(a,b){return score(b)-score(a);});
+ pool=pool.map(function(item,i){return {item:item,score:score(item),i:i};}).sort(function(a,b){return b.score-a.score||a.i-b.i;}).map(function(x){return x.item;});
  var queue=mode==='context'&&!word&&window.CET_V68_MODEL?window.CET_V68_MODEL.diverseQueue(pool.map(function(item){return {word:item[0],item:item};}),10,2):pool.slice(0,10);
  objective={mode:mode,queue:queue,i:0,answered:0,ok:0,locked:false};showObjective();
 }
@@ -3335,6 +3367,7 @@ function importChatReview(kind){
 /* ---------- 启动 ---------- */
 if(location.search.indexOf('test=1')>=0){ window.confirm=function(){return true;}; window.alert=function(){}; }
 window.App={
+ saveIELTSPrefs:saveIELTSPrefs,startIELTS:startIELTS,answerIELTS:answerIELTS,nextIELTS:nextIELTS,exportIELTS:exportIELTS,importIELTS:importIELTS,
   collegeWrong:collegeWrong,readSelectPane:readSelectPane,readLocate:readLocate,lookupReadWord:lookupReadWord,
   openExamPack:openExamPack,setPackFamily:setPackFamily,setPackTab:setPackTab,trainPackWords:trainPackWords,speakPackWord:speakPackWord,openPackReading:openPackReading,openPackListening:openPackListening,playPackListening:playPackListening,stopPackSpeech:packStopSpeech,answerPackListening:answerPackListening,openPackTranslation:openPackTranslation,savePackTranslation:savePackTranslation,copyPackReview:copyPackReview,
   downloadReleaseRaw:downloadReleaseRaw,

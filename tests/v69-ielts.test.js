@@ -1,0 +1,10 @@
+'use strict';
+const assert=require('node:assert/strict'),I=require('../ielts_core.js');
+const q=[{id:'a',track:'shared',skill:'reading',prompt:'Read',target:'Read',options:['a','b','c','d'],answer:0},{id:'b',track:'academic',skill:'writing',prompt:'Test',target:'Test',options:['a','b','c','d'],answer:0},{id:'c',track:'general',skill:'writing',prompt:'Test',target:'Test',options:['a','b','c','d'],answer:0}];
+const D=I.DAY,now=10*D;let state=I.empty();assert.equal(I.select(state,q,now).length,2);assert.equal(I.dateValid('2027-02-30'),false);assert.equal(I.dateValid('2028-02-29'),true);
+state=I.answer(state,q,q[0],1,'id1',now);assert.equal(I.select(state,q,now).length,1);assert.equal(I.select(state,q,now+600000).length,2);assert.equal(I.overview(state,q,now).reading.ok,0);
+let other={...state,prefs:{...state.prefs,track:'general'}};assert.equal(I.overview(other,q,now).reading.n,0);assert.equal(I.select(other,q,now).length,2);
+let mem={cet:'original'},store={getItem:k=>Object.prototype.hasOwnProperty.call(mem,k)?mem[k]:null,setItem:(k,v)=>{mem[k]=v;}};
+I.write(store,state,q,now);assert.equal(mem.cet,'original');assert.equal(I.read(store,q,now).events.length,1);assert.equal(I.merge(state,state,q,now).events.length,1);
+assert.throws(()=>I.answer(state,q,q[2],0,'bad',now));assert.throws(()=>I.normalize({...state,events:[{...state.events[0],ok:true}]},q,now));assert.throws(()=>I.normalize({...state,events:[{...state.events[0],at:now+1}]},q,now));assert.throws(()=>I.merge(state,{...state,events:[{...state.events[0],choice:2}]},q,now));assert.equal(I.read(store,q,now).events.length,1);
+console.log('V69 IELTS track isolation, scheduling, backup and integrity passed');
