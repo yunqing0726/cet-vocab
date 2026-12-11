@@ -768,18 +768,22 @@ function pickAdaptive(type, size){
   var dueWords=wrongUrgency(wrongDue()), pool=trainedPool().slice(), keys=new Set(pool.map(wordKey));
   dueWords.forEach(function(w){if(!keys.has(wordKey(w))){pool.push(w);keys.add(wordKey(w));}});
   if(!pool.length) return [];
-  var now=ts(), ix=skillIndex(), theta=S.theta||0;
+  var now=ts(), ix=skillIndex(), theta=S.theta||0, weak=weakSenseWords(ix,now);
+  ALL.forEach(function(w){if((w.examOnly||weak[w.w.toLowerCase()])&&!S.tooEasy[w.w]&&(S.level==='both'||String(w.l)===String(S.level)||(w.exam&&w.exam.levels.includes(Number(S.level))))&&!keys.has(wordKey(w))){pool.push(w);keys.add(wordKey(w));}});
   var seen=S.adaptiveSeen||{};
   var scored=pool.map(function(w){
     var p=predictP(w,theta);
-    var imp=importanceOf(w);
+    var imp=examPriority(w,importanceOf(w));
+    var evidence=ix.recognition[wordKey(w)]||ix.read[wordKey(w)];
+    if(evidence&&evidence.n)p=.35*p+.65*(evidence.ok+1)/(evidence.n+2);
+    if(weak[w.w.toLowerCase()])p*=1-.45*weak[w.w.toLowerCase()];
     // 重点 × 预测不会；同时给「刚好卡在 30% 认识率」的词一点加成（最有学习价值）
     var s=imp*(1-p);
     s+=0.35*Math.exp(-Math.pow((p-0.30)/0.25,2));
     // Recent recall is downweighted; due/old known words regain weight.
     var lb=S.learned&&S.learned[wordKey(w)], r=ix.recognition[wordKey(w)]||ix.read[wordKey(w)];
     s*=reviewWeight(lb,r,now);
-    if(w.exam&&w.exam.sources&&w.exam.sources.length)s*=1.2;
+    if(weak[w.w.toLowerCase()])s*=1+weak[w.w.toLowerCase()];
     if(seen[w.w]&&now-seen[w.w]<86400000)s*=0.75;
     return {w:w, s:s, p:p, imp:imp, f:(w.f||99999)};
   });
@@ -792,32 +796,17 @@ function pickAdaptive(type, size){
   var duePicked=dueList.map(function(x){ return x.w; });
   var dueUsed={}; duePicked.forEach(function(w){ dueUsed[w.w]=1; });
 
-  // 候选：预测「你还不太认识」的词（p<0.62），排除已选中的错题
-  var cand=scored.filter(function(x){
-    return !dueUsed[x.w.w] && x.p<0.62 && x.imp>0.05;
-  });
-  if(cand.length<size) cand=scored.filter(function(x){ return !dueUsed[x.w.w]; });
-  cand.sort(function(a,b){ return a.f-b.f; });     // 按词频升序分层
-
-  var need=Math.max(0,size-duePicked.length);
-  var strata=Math.min(4, Math.max(1, Math.floor(cand.length/need) || 1));
-  var picked=duePicked.slice();
-  var perStratum=Math.ceil(need/strata);
-  for(var st=0; st<strata && picked.length<size; st++){
-    var lo=Math.floor(st*cand.length/strata), hi=Math.floor((st+1)*cand.length/strata);
-    var seg=cand.slice(lo,hi).sort(function(a,b){ return b.s-a.s; });
-    for(var i=0;i<seg.length && i<perStratum && picked.length<size;i++) picked.push(seg[i].w);
-  }
-  // 兜底：还不够就从全局最高分补
-  if(picked.length<size){
-    scored.slice().sort(function(a,b){ return b.s-a.s; }).forEach(function(x){
-      if(picked.length<size && picked.indexOf(x.w)<0) picked.push(x.w);
-    });
-  }
+  // Prioritize evidence and observed weakness; retain due review and exploration.
+  var picked=duePicked.slice(),used=new Set(picked.map(wordKey));
+  var cand=scored.filter(function(x){return !used.has(wordKey(x.w));}).sort(function(a,b){return b.s-a.s||a.f-b.f;});
+  var need=Math.max(0,size-picked.length),explore=Math.min(2,Math.floor(need*.15));
+  cand.slice(0,Math.max(0,need-explore)).forEach(function(x){picked.push(x.w);used.add(wordKey(x.w));});
+  cand.filter(function(x){return !used.has(wordKey(x.w))&&!ix.read[wordKey(x.w)]&&!ix.recognition[wordKey(x.w)];}).slice(0,explore).forEach(function(x){picked.push(x.w);used.add(wordKey(x.w));});
+  cand.forEach(function(x){if(picked.length<size&&!used.has(wordKey(x.w))){picked.push(x.w);used.add(wordKey(x.w));}});
   // 记录已见（永久保留，不再按 7 天清理；做题记录是学习的资产）
   S.adaptiveSeen=S.adaptiveSeen||{};
   picked.forEach(function(w){ S.adaptiveSeen[w.w]=ts(); });
-  return shuffle(picked.slice(0,size)).sort(function(a,b){ return (a.f||99999)-(b.f||99999); });
+  return picked.slice(0,size);
 }
 /* 供 UI 用：当前模型认为「最值得优先攻克」的重点词前 N 个。
    风险 = 重点程度 × 预测不认识程度；不硬性要求预测不认识，
@@ -827,7 +816,7 @@ function predictedHard(n){
   var theta=S.theta||0;
   var seen=S.adaptiveSeen||{};
   return trainedPool().map(function(w){
-    var p=predictP(w,theta), imp=importanceOf(w);
+    var p=predictP(w,theta), imp=examPriority(w,importanceOf(w));
     var risk=imp*(1-p);
     return {w:w, p:p, imp:imp, risk:risk, b:wordB(w), seen:!!seen[w.w]};
   }).filter(function(x){
@@ -1135,6 +1124,8 @@ function phaseLabel(){
 }
 /* V64: numbered senses, textbook provenance, and independent self-assessment. */
 var UPG=window.CET_UPGRADE;
+function freqEvidence(w){return UPG.levelData(window.CET_FREQUENCY,w.w,S.level);}
+function examPriority(w,base){return UPG.importance(base,freqEvidence(w),UPG.sourceRecords(w.exam&&w.exam.sources,S.level));}
 function commonSenses(w){
  var base=w.isCollege?ALL.find(function(x){return x.w.toLowerCase()===w.w.toLowerCase();}):w,e=(base&&base.exam)||w.exam;
  return UPG.senses(base?base.m:w.m,e&&e.meanings,typeof freqEvidence==='function'?freqEvidence(w).senses:null);
@@ -1150,8 +1141,10 @@ function renderNumberedMeanings(w){
  html+=rows.map(function(r,i){var st=senseState(w,r),state=st?(st.streak?'已标记认识':'已标记不熟'):'未单独评估';return '<div class="sense-row"><span class="sense-no">'+circleNo(i)+'</span><div class="sense-body"><span class="pos">'+esc(r.p)+'</span>'+esc(r.t)+(r.n?' <small class="sense-evidence">样本命中 '+r.n+'</small>':'')+(r.source==='supplement'?' <small class="sense-evidence">来源补充</small>':'')+(canRate&&r.t!=='待补充释义'?'<div class="sense-actions"><button type="button" class="sense-btn '+(st&&!st.streak?'selected-miss':'')+'" onclick="App.markSense('+i+',false)" aria-label="第'+(i+1)+'义项不熟">不熟</button><button type="button" class="sense-btn '+(st&&st.streak?'selected-known':'')+'" onclick="App.markSense('+i+',true)" aria-label="第'+(i+1)+'义项认识">认识</button><small>'+state+'</small></div>':'')+'</div></div>';}).join('');
  if(!rows.length)html+='<p>释义待补充</p>';
  if(books.length)html+='<div class="book-meanings"><div class="sense-heading">大学英语教材 <small>现有教材词库记录</small></div>'+books.map(function(b){var m=b.m[0]||{};return '<div class="book-meaning"><span class="pos">'+esc(UPG.pos(m.p))+'</span>'+esc(b.zb||m.t)+(b.zb&&b.zb!==m.t?'<div class="book-general">教材词库补充：'+esc(m.t)+'</div>':'')+'<small>'+esc((BOOK_NAME[b.book]||b.book||'')+' · Unit '+b.unit+(b.unitTitle?' · '+b.unitTitle:'')+(b.page?' · P'+b.page:''))+'</small></div>';}).join('')+'</div>';
+ if(contextBank.some(function(x){return x[0]===w.w.toLowerCase();}))html+='<button type="button" class="btn btn-ghost wide sense-context" onclick="App.practiceWordContext()">练习本词语境与搭配</button>';
  el.innerHTML=html;
 }
+function practiceWordContext(){if(S.current)openObjective('context',S.current.w.toLowerCase());}
 function markSense(i,known){
  var ss=S.session,w=ss&&ss.queue&&ss.queue[ss.idx];if(!w||ss.type==='spell'||!ss.ans||!ss.ans[wAnsKey(ss.mode,w)])return;
  var r=commonSenses(w)[i];if(!r||!r.t||r.t==='待补充释义')return;
@@ -1461,7 +1454,10 @@ function renderRevealDetails(w, known){
       }).join(''); cp.style.display='block';
     }else cp.style.display='none';
   }
-  var fb=document.getElementById('answerFreq');
+  var fb=document.getElementById('answerFreq'),ev=freqEvidence(w),evidenceBits=[];
+  if(ev.observed)evidenceBits.push('已核对样本 '+ev.observed+' 次（正确填空词 '+ev.answer+' 次；非历年总考频）');
+  else evidenceBits.push('暂无已核对考频样本');
+  var pending=UPG.sourceRecords(w.exam&&w.exam.sources,S.level);if(pending)evidenceBits.push('来源词库记录 '+pending+' 套（待核，可能与样本重合）');
   if(w.isCollege){
     var markTxt={'*':'提高目标','★':'提高目标','▲':'发展目标','Ⓐ':'学术词汇 AWL'}[w.mark]||'';
     fb.textContent='大学英语 · '+BOOK_NAME[w.book]+' Unit '+w.unit+(markTxt?' · '+markTxt:'');
@@ -1474,6 +1470,7 @@ function renderRevealDetails(w, known){
     bits.push((w.l===4?'四级':'六级')+'词');
     fb.textContent=bits.join(' · ');
   }
+  fb.style.display='';fb.textContent=evidenceBits.concat([fb.textContent]).filter(Boolean).join(' · ');
   var quizAudioRow=document.getElementById('quizSpeakRow');if(quizAudioRow)quizAudioRow.style.display='inline-flex';
   document.getElementById('answerReveal').style.display='block';
   document.getElementById('quizActions').style.display='none';
@@ -2557,7 +2554,7 @@ var DRIVE_CFG='cet_private_drive_config_v1';
 function hydrateExamWords(){ALL=buildExamPool(EXAM_BASE,allExamEntries(S));_cetWords=null;_keyMap=null;_wordMap=null;_impRange=null;}
 function examInfo(w){
   var e=w.exam||allExamEntries(S).find(function(x){return x.word===examKey(w.w);});if(!e)return '';
-  var arr=function(x){return Array.isArray(x)?x.filter(Boolean):[];};var lines=[(arr(e.categories).indexOf('主题拓展（非原题词频）')>=0?'补充释义：':'真题释义：')+arr(e.meanings).map(function(m){return (m.p?m.p+' ':'')+(m.t||'');}).join('；'),arr(e.categories).length?'分类：'+arr(e.categories).join(' / '):'',arr(e.forms).length?(arr(e.categories).indexOf('主题拓展（非原题词频）')>=0?'相关词形：':'原题词形：')+arr(e.forms).join(' / '):'',arr(e.notes).length?'搭配与备注：'+arr(e.notes).join('；'):'',arr(e.sources).length?'来源：'+arr(e.sources).join('；'):''];
+  var arr=function(x){return Array.isArray(x)?x.filter(Boolean):[];};var lines=[(arr(e.categories).indexOf('主题拓展（非原题词频）')>=0?'补充释义：':'来源词库释义（原卷待核）：')+arr(e.meanings).map(function(m){return (m.p?m.p+' ':'')+(m.t||'');}).join('；'),arr(e.categories).length?'分类：'+arr(e.categories).join(' / '):'',arr(e.forms).length?(arr(e.categories).indexOf('主题拓展（非原题词频）')>=0?'相关词形：':'原题词形：')+arr(e.forms).join(' / '):'',arr(e.notes).length?'搭配与备注：'+arr(e.notes).join('；'):'',arr(e.sources).length?'来源：'+arr(e.sources).join('；'):''];
   return '<div class="ov-note-ex">'+lines.filter(Boolean).map(esc).join('<br>')+'</div>';
 }
 function driveConfig(){try{return JSON.parse(localStorage.getItem(DRIVE_CFG)||'null');}catch(e){return null;}}
@@ -3068,17 +3065,29 @@ var contextBank=[
  ['charge','The battery can hold a charge for several hours.',['电量','费用','指控','负责'],'此处 charge 表示电荷或电量。'],
  ['present','The students presented their findings to the class.',['展示','礼物','现在的','出席'],'present findings 表示展示研究结果。'],
  ['maintain','Some experts maintain that regular practice matters most.',['主张','维修','维持设备','储存'],'maintain that 表示坚持认为。'],
- ['matter','The final result matters more than the number of hours studied.',['重要','物质','事项','故障'],'matter 作动词表示重要。']
+ ['matter','The final result matters more than the number of hours studied.',['重要','物质','事项','故障'],'matter 作动词表示重要。'],
+ ['address','Please write your address on the envelope.',['地址','处理','致辞','主题'],'address 作名词表示地址。'],
+ ['issue','Housing is a major issue for many students.',['问题','发布','期刊号','发行'],'issue 作名词表示问题。'],
+ ['conduct','The metal can conduct heat efficiently.',['传导','开展调查','行为','指挥'],'conduct heat 表示传导热量。'],
+ ['maintain','Regular exercise helps maintain physical health.',['维持','主张','储存','取消'],'maintain health 表示维持健康。'],
+ ['retain','The material can retain heat for hours.',['保持','释放','改变','替换'],'retain heat 表示保持热量。'],
+ ['adapt','Students must adapt to a new learning environment.',['适应','采纳','放弃','坚持'],'adapt to 表示适应。'],
+ ['adapt','The director adapted the novel for a film.',['改编','适应环境','翻译','发行'],'adapt a novel for a film 表示将小说改编成电影。'],
+ ['account','He opened a bank account last week.',['账户','解释','叙述','比例'],'bank account 表示银行账户。'],
+ ['figure','The figure rose sharply last year.',['数字','弄明白','形象','雕像'],'此处 figure 表示数值。'],
+ ['subject','History is her favorite subject.',['学科','须经','服从','主语'],'subject 作名词在此表示学科。']
 ];
 var objective=null;
-function recordObjective(word,mode,ok,id){
- var at=ts(),events=Object.assign(Object.create(null),S.skillEvents||{}),key=id||'objective:'+skillId();if(events[key]&&!events[key].deleted)return true;events[key]=skillEvent(word,mode,ok,at);var next=Object.assign({},S,{skillEvents:events});try{localStorage.setItem(LS,JSON.stringify(next));S=next;return true;}catch(e){toast('记录未保存，不能计分');return false;}
+function contextSenseKey(item){return UPG.key(item[0],'context',item[1]);}
+function recordObjective(word,mode,ok,id,sense){
+ var at=ts(),events=Object.assign(Object.create(null),S.skillEvents||{}),key=id||'objective:'+skillId();if(events[key]&&!events[key].deleted)return true;events[key]=skillEvent(word,mode,ok,at);if(sense)events['sense:'+key]=skillEvent(sense,'senseContext',ok,at);var next=Object.assign({},S,{skillEvents:events});try{localStorage.setItem(LS,JSON.stringify(next));S=next;return true;}catch(e){toast('记录未保存，不能计分');return false;}
 }
-function openObjective(mode){
+function openObjective(mode,word){
  if(mode!=='recognition'&&mode!=='context')return;go('objective');
- var pool=mode==='context'?contextBank.slice():hearingPool().filter(function(w){return hearingGloss(w);});
- var idx=skillIndex()[mode],now=ts();
- pool.sort(function(a,b){var ka=mode==='context'?a[0]:wordKey(a),kb=mode==='context'?b[0]:wordKey(b),x=idx[ka],y=idx[kb],rank=function(r){return r&&r.due<=now?0:!r?1:2;};return rank(x)-rank(y)||(x&&y?x.due-y.due:0);});
+ var pool=mode==='context'?contextBank.filter(function(x){return !word||x[0]===word;}):hearingPool().filter(function(w){return hearingGloss(w);});
+ var ix=skillIndex(),idx=mode==='context'?ix.senseContext:ix[mode],now=ts(),weak=weakSenseWords(ix,now),map=wordMap();
+ function score(item){var w=mode==='context'?map[item[0]]:item,k=mode==='context'?contextSenseKey(item):wordKey(item),r=idx[k],name=mode==='context'?item[0]:item.w.toLowerCase(),priority=w?examPriority(w,importanceOf(w)):.25;return (r&&r.due<=now?5:!r?3:0)+priority+(weak[name]||0)+(r&&!r.streak?1:0);}
+ pool.sort(function(a,b){return score(b)-score(a);});
  objective={mode:mode,queue:pool.slice(0,10),i:0,answered:0,ok:0,locked:false};showObjective();
 }
 function showObjective(){
@@ -3091,7 +3100,7 @@ function showObjective(){
 }
 function answerObjective(i){
  var s=objective;if(!s||s.locked||!Number.isInteger(i)||i<0||i>=s.options.length)return;var item=s.queue[s.i],ok=s.options[i]===s.answer,key=s.mode==='context'?item[0]:wordKey(item);
- var eventId='objective:'+skillId();if(!recordObjective(key,s.mode,ok,eventId))return;s.eventId=eventId;s.lastOk=ok;s.locked=true;s.answered++;if(ok)s.ok++;
+ var eventId='objective:'+skillId();if(!recordObjective(key,s.mode,ok,eventId,s.mode==='context'?contextSenseKey(item):null))return;s.eventId=eventId;s.lastOk=ok;s.locked=true;s.answered++;if(ok)s.ok++;
  document.querySelectorAll('.obj-option').forEach(function(b){b.disabled=true;});document.getElementById('objectiveFeedback').innerHTML='<div class="skill-mini"><b>'+(ok?'正确':'错误')+'</b><p>正确答案：'+esc(s.answer)+'</p>'+(s.mode==='context'?'<p>'+esc(item[3])+'</p>':'<button class="link-btn" onclick="App.dismissObjective()">选项有歧义，本题不计</button>')+'</div>';document.getElementById('objectiveNext').textContent='下一题';
 }
 function dismissObjective(){var s=objective;if(!s||!s.eventId||!s.locked||s.mode!=='recognition')return;var id=s.eventId,e=(S.skillEvents||{})[id];if(!e||e.deleted)return;var events=Object.assign(Object.create(null),S.skillEvents);events[id]=Object.assign({},e,{deleted:true,updated:Math.max(ts(),e.updated+1)});var next=Object.assign({},S,{skillEvents:events});try{localStorage.setItem(LS,JSON.stringify(next));S=next;s.answered--;if(s.lastOk)s.ok--;s.eventId='';document.getElementById('objectiveFeedback').textContent='本题已作废，不纳入掌握度和正确率';}catch(e){toast('未能保存作废操作');}}
@@ -3100,6 +3109,7 @@ var examRows=[],sourceFilter={};
 function examCenter(){
  var el=document.getElementById('examCenterBody');if(!el)return;
  el.innerHTML='<h3>真题词汇来源</h3><p class="daily-note">按已有来源文字提取考次、套卷和题型；未标注不猜测。出现卷数仅来自当前词库记录，不代表完整历年考频。</p><div class="filter-grid"><label>级别<select id="srcLevel" onchange="App.filterExam()"><option value="">全部</option><option value="4">四级</option><option value="6">六级</option></select></label><label>年份<select id="srcYear" onchange="App.filterExam()"><option value="">全部</option>'+Array.from(new Set(resourceCatalog.map(function(c){return c.year;}))).sort(function(a,b){return b-a;}).map(function(y){return '<option>'+y+'</option>';}).join('')+'</select></label><label>月份<select id="srcMonth" onchange="App.filterExam()"><option value="">全部</option>'+[3,6,7,9,12].map(function(x){return '<option>'+x+'</option>';}).join('')+'</select></label><label>套卷<select id="srcSet" onchange="App.filterExam()"><option value="">全部</option><option>1</option><option>2</option><option>3</option></select></label><label>题型<select id="srcType" onchange="App.filterExam()"><option value="">全部</option>'+['听力','选词填空','段落匹配','仔细阅读','阅读','翻译','写作','未标注'].map(function(x){return '<option>'+x+'</option>';}).join('')+'</select></label></div><div id="sourceWords"></div><h3>历年资料索引</h3><button class="btn btn-primary wide" onclick="App.openExamPack(\'all\')">四六级 · 雅思资料库</button><button class="btn btn-ghost wide" onclick="App.go(\'audit\')">逐文件核对清单（含哈希）</button><p class="daily-note">外部项目索引列有55个考次；文件数量不是套数。仅收录目录入口，题目、答案和音频未逐份核对，不能标为正式入库。</p><p><a href="https://eol.nju.edu.cn/cet4/" target="_blank" rel="noopener noreferrer">南京大学四级自测（外部资源入口）</a> · <a href="https://github.com/0609x/CET46-Resources/blob/main/RIGHTS.md" target="_blank" rel="noopener noreferrer">资料权利说明</a></p><div id="sourceCatalog"></div>';
+ var corpus=window.CET_FREQUENCY,scope=document.createElement('div');scope.className='study-panel';scope.innerHTML='<h3>考频证据覆盖</h3><p class="daily-note">仅统计已核对的公开样本词位，不是历年总考频；未收录不等于未出现。四级与六级分开。</p>'+[4,6].map(function(lv){var rows=(corpus&&corpus.papers||[]).filter(function(p){return p.level===lv;});return '<p>'+(lv===4?'四级':'六级')+'：'+rows.filter(function(p){return p.scope==='full-paper';}).length+' 套整卷 · '+rows.length+' 个样本 · '+rows.reduce(function(n,p){return n+p.count;},0)+' 个词位</p>'+rows.map(function(p){return '<details><summary>'+esc(p.id+' · '+p.section)+'</summary>'+p.sources.map(function(u){return '<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(u)+'</a><br>';}).join('')+'</details>';}).join('');}).join('');el.insertBefore(scope,el.firstChild);
  filterExam();
 }
 function filterExam(){
@@ -3277,7 +3287,7 @@ window.App={
   go:go, setLevel:setLevel, startQuiz:startQuiz, resumeQuiz:resumeQuiz, restartQuiz:restartQuiz,
   startCollege:startCollege, setBook:setBook, setWrongBook:setWrongBook,
   startPlacement:startPlacement, speak:speak, toggleAccent:toggleAccent, toggleAutoSpeak:toggleAutoSpeak, placeAnswer:placeAnswer, answer:answer, checkSpell:checkSpell,
-  nextWord:nextWord, undo:undo, markTooEasy:markTooEasy, undoTooEasy:undoTooEasy, markSense:markSense,
+  nextWord:nextWord, undo:undo, markTooEasy:markTooEasy, undoTooEasy:undoTooEasy, markSense:markSense,practiceWordContext:practiceWordContext,
   setWrongRange:setWrongRange, setWrongBrowse:setWrongBrowse, browseMonthShift:browseMonthShift,
   reviewWrong:reviewWrong, reviewYesterday:reviewYesterday, jumpTo:jumpTo, setWrongSize:setWrongSize, goWrongNormal:goWrongNormal, toggleNote:toggleNote, finishOverview:finishOverview, finishQuiz:finishQuiz,
   nextBatch:nextBatch, speakWord:speakWord,

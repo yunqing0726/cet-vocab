@@ -1,0 +1,16 @@
+'use strict';
+const assert=require('node:assert/strict'),U=require('../vocab_upgrade.js');
+assert.equal(U.pos('a.'),'adj.');assert.equal(U.pos('ad'),'adv.');assert.equal(U.pos('vt.&vi.'),'vt. / vi.');
+assert.deepEqual(U.glosses('保留；（原义；补充）保持；维持'),['保留','（原义；补充）保持','维持']);
+assert.equal(U.senses([{p:'a',t:'松弛的；清淡的'}],[{p:'adj.',t:'松弛的'}],{}).length,2);
+assert.equal(U.senses([{p:'n',t:'地址'},{p:'v',t:'处理'}],[],{[U.senseId('v','处理')]:2})[0].t,'处理');
+assert.equal(U.sourceRecords(['2025年6月四级第3套 Section A','2025年6月四级第3套 Section B','CET主题拓展（非原题词频）｜2025年6月四级第2套','2025年6月六级第3套'],'4'),1);
+const p={checked:true,level:4,year:2025,month:6,set:3,scope:'answer-only',sources:['https://example.org'],occurrences:[{id:'1',word:'retain',role:'answer',pos:'v',meaning:'保留',senseChecked:true}]};
+const d=U.compile([p],2026);assert.equal(U.levelData(d,'retain',4).observed,1);assert.equal(U.levelData(d,'retain',6).observed,0);
+assert.equal(U.levelData(d,'retain',4).senses[U.senseId('v','保留')],1);
+assert.throws(()=>U.compile([p,p],2026));assert.throws(()=>U.compile([{...p,checked:false}],2026));
+assert.throws(()=>U.compile([{...p,occurrences:[...p.occurrences,...p.occurrences]}],2026));
+assert.throws(()=>U.compile([{...p,occurrences:[{...p.occurrences[0],role:'text'}]}],2026));
+assert.ok(U.importance(.4,U.levelData(d,'retain',4),0)>U.importance(.4,U.levelData(d,'retain',6),0));
+assert.notEqual(U.key('retain','v','保留'),U.key('retain','v','维持'));
+console.log('V64 core assertions passed');
