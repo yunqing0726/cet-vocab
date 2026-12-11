@@ -767,9 +767,9 @@ function pickAdaptive(type, size){
   size=size||20;
   var dueWords=wrongUrgency(wrongDue()), pool=trainedPool().slice(), keys=new Set(pool.map(wordKey));
   dueWords.forEach(function(w){if(!keys.has(wordKey(w))){pool.push(w);keys.add(wordKey(w));}});
-  if(!pool.length) return [];
-  var now=ts(), ix=skillIndex(), theta=S.theta||0, weak=weakSenseWords(ix,now);
+  var now=ts(), ix=skillIndex(), theta=S.theta||0, weak=weakSenseWords(ix,now), senseDue=dueSenseWords(ix,now);
   ALL.forEach(function(w){if((w.examOnly||weak[w.w.toLowerCase()])&&!S.tooEasy[w.w]&&(S.level==='both'||String(w.l)===String(S.level)||(w.exam&&w.exam.levels.includes(Number(S.level))))&&!keys.has(wordKey(w))){pool.push(w);keys.add(wordKey(w));}});
+  if(!pool.length)return [];
   var seen=S.adaptiveSeen||{};
   var scored=pool.map(function(w){
     var p=predictP(w,theta);
@@ -782,20 +782,18 @@ function pickAdaptive(type, size){
     s+=0.35*Math.exp(-Math.pow((p-0.30)/0.25,2));
     // Recent recall is downweighted; due/old known words regain weight.
     var lb=S.learned&&S.learned[wordKey(w)], r=ix.recognition[wordKey(w)]||ix.read[wordKey(w)];
-    s*=reviewWeight(lb,r,now);
+    s*=Math.max(reviewWeight(lb,r,now),senseDue.has(w.w.toLowerCase())?.9:0);
     if(weak[w.w.toLowerCase()])s*=1+weak[w.w.toLowerCase()];
     if(seen[w.w]&&now-seen[w.w]<86400000)s*=0.75;
     return {w:w, s:s, p:p, imp:imp, f:(w.f||99999)};
   });
   // 到期错题优先（FSRS）
   var dueSet=new Set(dueWords.map(wordKey));
-  pool.forEach(function(w){var k=wordKey(w),r=ix.recognition[k]||ix.read[k];if(r&&r.due<=now)dueSet.add(k);});
+  pool.forEach(function(w){var k=wordKey(w),r=ix.recognition[k]||ix.read[k];if((r&&r.due<=now)||senseDue.has(w.w.toLowerCase()))dueSet.add(k);});
   var quota=reviewQuota(dueSet.size,size);
   var dueList=scored.filter(function(x){return dueSet.has(wordKey(x.w));})
                     .sort(function(a,b){return b.s-a.s;}).slice(0,quota);
   var duePicked=dueList.map(function(x){ return x.w; });
-  var dueUsed={}; duePicked.forEach(function(w){ dueUsed[w.w]=1; });
-
   // Prioritize evidence and observed weakness; retain due review and exploration.
   var picked=duePicked.slice(),used=new Set(picked.map(wordKey));
   var cand=scored.filter(function(x){return !used.has(wordKey(x.w));}).sort(function(a,b){return b.s-a.s||a.f-b.f;});
@@ -1155,6 +1153,7 @@ function markSense(i,known){
  try{localStorage.setItem(LS,JSON.stringify(next));S=next;renderNumberedMeanings(S.session.queue[S.session.idx]);}catch(err){toast('义项标记未保存，请重试');}
 }
 function weakSenseWords(ix,now){var out=Object.create(null);['senseSelf','senseContext'].forEach(function(mode){Object.keys(ix[mode]||{}).forEach(function(k){var r=ix[mode][k],word=k.split('|')[0];if(!r.streak)out[word]=Math.max(out[word]||0,mode==='senseContext'?1:.7);else if(r.due<=now)out[word]=Math.max(out[word]||0,.25);});});return out;}
+function dueSenseWords(ix,now){var out=new Set();['senseSelf','senseContext'].forEach(function(mode){Object.keys(ix[mode]||{}).forEach(function(k){if(ix[mode][k].due<=now)out.add(k.split('|')[0]);});});return out;}
 function quizNextIndex(ss){if(ss.idx+1<ss.queue.length)return ss.idx+1;return ss.queue.findIndex(function(w){return !(ss.ans&&ss.ans[wAnsKey(ss.mode,w)]);});}
 function renderQuizCarousel(ss,w){
  var stage=document.getElementById('quizCarousel'),track=document.getElementById('quizTrack'),posEl=document.getElementById('quizPos');if(!stage||!track)return;
@@ -1302,7 +1301,7 @@ function reveal(known){
   S=working;ss=S.session;S.current=ss.queue[ss.idx];
   try{if(!ss.rec||typeof ss.rec!=='object'||Array.isArray(ss.rec))ss.rec={};if(!Array.isArray(ss.hist))ss.hist=[];if(!ss.ans||typeof ss.ans!=='object'||Array.isArray(ss.ans))ss.ans={};if(!Array.isArray(ss.unknown))ss.unknown=ss.mode==='retest'?ss.queue.slice():[];if(!Number.isFinite(ss.correct))ss.correct=0;applyQuizAnswer(!!known);if(!save())throw Error('本地保存失败');}
   catch(e){S=original;toast('本题未保存：'+String(e.message||e).slice(0,100)+'。原记录保留，可重试');var tip=document.getElementById('quizTip');if(tip)tip.textContent='本题未保存，原进度保留。'+String(e.message||e).slice(0,100);return;}
-  var w=S.current,wk=wordKey(w);renderReveal(w,!!known);renderAnsStrip();
+  var w=S.current,wk=wordKey(w);renderQuizCarousel(S.session,w);renderReveal(w,!!known);renderAnsStrip();
   if(S.autoSpeak!==false)setTimeout(function(){if(S.current&&wordKey(S.current)===wk)speak(true);},150);
 }
 function applyQuizAnswer(known){

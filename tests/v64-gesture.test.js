@@ -1,0 +1,24 @@
+'use strict';
+const fs=require('node:fs'),assert=require('node:assert/strict');
+const app=fs.readFileSync(require('node:path').join(__dirname,'../app.js'),'utf8');
+const code=app.slice(app.indexOf('function bindQuizSwipe(){'),app.indexOf('function nextWord(){'));
+const handlers={},stage={dataset:{},clientWidth:320,setPointerCapture(){},addEventListener(n,f){handlers[n]=f;}},track={style:{}},card={offsetWidth:272};
+const ss={type:'normal',mode:'main',round:0,idx:1,queue:[{w:'a'},{w:'b'},{w:'c'}],ans:{a:{known:true},b:{known:false}}};
+const S={session:ss};let active=true,selection='',next=0,back=0;
+const doc={getElementById(id){return ({quizCarousel:stage,quizTrack:track,quizCard:card,'view-quiz':{classList:{contains:()=>active}}})[id];}};
+new Function('document','window','S','wAnsKey','nextWord','jumpTo','setTimeout',code+'\nbindQuizSwipe();bindQuizSwipe();')(doc,{matchMedia:()=>({matches:false}),getSelection:()=>selection},S,(m,w)=>w.w,()=>{next++;ss.idx++;},i=>{back++;ss.idx=i;},f=>f());
+const ev=(x,y,blocked=false)=>({isPrimary:true,button:0,pointerId:1,clientX:x,clientY:y,target:{closest:()=>blocked}});
+function swipe(x,y,x2,y2,blocked=false){handlers.pointerdown(ev(x,y,blocked));handlers.pointermove(ev(x2,y2));handlers.pointerup(ev(x2,y2));}
+handlers.pointerdown(ev(230,100));handlers.pointermove(ev(130,102));assert.ok(track.style.transform.includes('-100px'));handlers.pointerup(ev(130,102));assert.equal(next,1);assert.equal(ss.idx,2);
+swipe(230,100,100,102);assert.equal(next,1);
+swipe(70,100,210,102);assert.equal(back,1);assert.equal(ss.idx,1);
+swipe(70,100,210,102);assert.equal(back,2);assert.equal(ss.idx,0);
+swipe(70,100,210,102);assert.equal(back,2);
+swipe(230,100,220,250);swipe(230,100,200,102);swipe(230,100,100,102,true);
+handlers.pointerdown(ev(230,100));handlers.pointermove(ev(100,102));handlers.pointercancel();handlers.pointerup(ev(100,102));
+selection='selected';swipe(230,100,100,102);selection='';active=false;swipe(230,100,100,102);active=true;ss.type='spell';swipe(230,100,100,102);ss.type='normal';
+assert.equal(next,1);assert.equal(back,2);assert.ok(track.style.transform.includes('0px'));
+const dueCode=app.slice(app.indexOf('function dueSenseWords('),app.indexOf('function quizNextIndex('));
+const due=new Function(dueCode+';return dueSenseWords')()({senseSelf:{'retain|a':{due:100}},senseContext:{'adapt|b':{due:300}}},200);
+assert.equal(due.has('retain'),true);assert.equal(due.has('adapt'),false);
+console.log('V64 gesture and due-sense tests passed');
