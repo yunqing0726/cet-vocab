@@ -7,3 +7,6 @@
 - frequency_data.js 支持四六级分开、样本覆盖、观察次数、正确答案命中、近五个考试年份、义项统计、来源追溯。tools/build-frequency.js 接受人工核对的逐位置词汇记录，拒绝同卷或位置重复；完整卷必须人工核验后标为 full-paper。未收录不等于零考频。当前不能计算真实历年覆盖率。
 - 输入 JSON 数组：每卷含 checked:true、level、year、month、set、scope (full-paper/section/answer-only)、section、sources (HTTPS)、occurrences；逐位置含 id、word (核对后的词元)、role (text/question/option/answer)，仅经语境核验义项使用 senseChecked:true、pos、meaning。不得重复计算填空正文和答案；共享听力应去重或注明口径。禁止上传私人作答、原始学习资料或未授权真题全文。
 - 运行 node tests/v64-core.test.js；全量历年语料、完整义项标注、真机验收仍待完成。模型预测为估计，不是实际考试概率。
+
+## V64.1 紧凑释义
+按用户要求，普通义项用圈号连续排版，自然换行，不再逐义项显示不熟/认识按钮。保留整词作答、独立教材释义、客观语境练习、既有义项记录和选题逻辑；旧义项自评记录不删除。

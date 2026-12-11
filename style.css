@@ -729,3 +729,9 @@ details>summary{cursor:pointer;min-height:42px;padding:8px 0;overflow-wrap:anywh
 #view-quiz .sense-context{margin-top:12px}
 @media(max-width:360px){#view-quiz .quiz-carousel{--quiz-gutter:18px}#view-quiz .quiz-carousel #quizCard{padding-left:10px;padding-right:10px}}
 @media(prefers-reduced-motion:reduce){#view-quiz .quiz-track{transition:none!important}}
+
+/* V64.1: compact inline numbered definitions, wrap naturally on phones. */
+#view-quiz .sense-inline{line-height:1.9;overflow-wrap:anywhere}
+#view-quiz .sense-item{display:inline}
+#view-quiz .sense-inline .pos{font-size:14px;margin-right:4px}
+#view-quiz .sense-inline .sense-no{font-weight:500}
