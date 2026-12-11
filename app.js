@@ -772,7 +772,7 @@ function pickAdaptive(type, size){
   if(!pool.length)return [];
   var seen=S.adaptiveSeen||{};
   var scored=pool.map(function(w){
-    var p=predictP(w,theta);
+    var p=calibratedPrediction(w,theta);
     var imp=examPriority(w,importanceOf(w));
     var evidence=ix.recognition[wordKey(w)]||ix.read[wordKey(w)];
     if(evidence&&evidence.n)p=.35*p+.65*(evidence.ok+1)/(evidence.n+2);
@@ -814,7 +814,7 @@ function predictedHard(n){
   var theta=S.theta||0;
   var seen=S.adaptiveSeen||{};
   return trainedPool().map(function(w){
-    var p=predictP(w,theta), imp=examPriority(w,importanceOf(w));
+    var p=calibratedPrediction(w,theta), imp=examPriority(w,importanceOf(w));
     var risk=imp*(1-p);
     return {w:w, p:p, imp:imp, risk:risk, b:wordB(w), seen:!!seen[w.w]};
   }).filter(function(x){
@@ -1123,10 +1123,11 @@ function phaseLabel(){
 /* V64: numbered senses, textbook provenance, and independent self-assessment. */
 var UPG=window.CET_UPGRADE;
 function freqEvidence(w){return UPG.levelData(window.CET_FREQUENCY,w.w,S.level);}
-function examPriority(w,base){return UPG.importance(base,freqEvidence(w),UPG.sourceRecords(w.exam&&w.exam.sources,S.level));}
+function examPriority(w,base){var original=UPG.importance(base,freqEvidence(w),UPG.sourceRecords(w.exam&&w.exam.sources,S.level)),bonus=window.CET_V68_MODEL?window.CET_V68_MODEL.prior(w.w,S.level,window.CET_REFERENCE_FREQ):0;return Math.min(1,original+(1-original)*bonus);}
 function commonSenses(w){
  var base=w.isCollege?ALL.find(function(x){return x.w.toLowerCase()===w.w.toLowerCase();}):w,e=(base&&base.exam)||w.exam;
- return UPG.senses(base?base.m:w.m,e&&e.meanings,typeof freqEvidence==='function'?freqEvidence(w).senses:null);
+ var lex=window.CET_V68_LEX&&Object.prototype.hasOwnProperty.call(window.CET_V68_LEX,w.w.toLowerCase())&&window.CET_V68_LEX[w.w.toLowerCase()];
+ return UPG.senses(base?base.m:w.m,(e&&e.meanings||[]).concat(lex&&lex.m||[]),freqEvidence(w).senses);
 }
 function bookRows(w){return COLLEGE.filter(function(x){return x.w.toLowerCase()===w.w.toLowerCase();});}
 function wordPosLabels(w){return Array.from(new Set(commonSenses(w).map(function(x){return x.p;}).concat(bookRows(w).map(function(x){return UPG.pos(x.m[0]&&x.m[0].p);})).join(' / ').split(' / ').filter(Boolean))).join('　');}
@@ -1429,7 +1430,8 @@ function renderReveal(w, known){
 }
 function renderRevealDetails(w, known){
   renderNumberedMeanings(w);
-  var extras=document.getElementById('quizExtra'),extraHTML=examInfo(w),skills=document.getElementById('quizSkills');
+  var extras=document.getElementById('quizExtra'),extraHTML=examInfo(w),skills=document.getElementById('quizSkills'),lex=window.CET_V68_LEX&&Object.prototype.hasOwnProperty.call(window.CET_V68_LEX,w.w.toLowerCase())&&window.CET_V68_LEX[w.w.toLowerCase()];
+  if(lex)extraHTML+='<p class="daily-note">新增义项参考：<a href="'+esc(lex.source)+'" target="_blank" rel="noopener noreferrer">词典释义核对</a>（非义项考频）</p>';
   if(extras){extras.open=false;extras.style.display=extraHTML?'block':'none';document.getElementById('quizExtraBody').innerHTML=extraHTML;}
   if(skills){skills.open=false;var showSkills=S.session&&S.session.mode==='main';skills.style.display=showSkills?'block':'none';document.getElementById('quizSkillsBody').innerHTML=showSkills?skillSummary(w):'';}
   var pb=document.getElementById('answerPhrases');
@@ -1469,6 +1471,7 @@ function renderRevealDetails(w, known){
     bits.push((w.l===4?'四级':'六级')+'词');
     fb.textContent=bits.join(' · ');
   }
+  if(window.CET_V68_MODEL)window.CET_V68_MODEL.referenceRows(w.w,S.level,window.CET_REFERENCE_FREQ).forEach(function(x){evidenceBits.push('第三方'+(x.level==='4'?'四级':'六级')+' TF '+x.tf+' / 文档数 '+x.df+'（待原卷核验）');});
   fb.style.display='';fb.textContent=evidenceBits.concat([fb.textContent]).filter(Boolean).join(' · ');
   var quizAudioRow=document.getElementById('quizSpeakRow');if(quizAudioRow)quizAudioRow.style.display='inline-flex';
   document.getElementById('answerReveal').style.display='block';
@@ -2669,8 +2672,26 @@ function selectHearing(words,index,mode,now,limit,onlyWrong,priority){
 }
 
 /* ---------- 独立听力学习记录与每日任务 ---------- */
+/* V68: use independently logged events, never reconstruct invented reviews. */
+var localModelRef=null,localModelWords=null,localModelCache=null;
+function localModel(){
+ if(!window.CET_V68_MODEL)return null;
+ if(localModelRef===S.skillEvents&&localModelWords===ALL)return localModelCache;
+ localModelRef=S.skillEvents;localModelWords=ALL;localModelCache=null;
+ try{var by=Object.create(null);ALL.forEach(function(w){if(!w.examOnly&&!w.isCollege)by[wordKey(w)]=wordB(w);});localModelCache=window.CET_V68_MODEL.replay(normalizeSkills(S.skillEvents),ts(),function(k){return Object.prototype.hasOwnProperty.call(by,k)?by[k]:null;});}catch(e){console.warn('Local model fallback',e);}
+ return localModelCache;
+}
+function schedulerMode(){return S.studyPrefs&&S.studyPrefs.scheduler==='legacy'?'legacy':'fsrs6';}
+function calibratedPrediction(w,theta){var model=localModel(),fit=model&&model.irt;if(schedulerMode()==='fsrs6'&&fit&&fit.accepted)return window.CET_V68_MODEL.sig((fit.theta-wordB(w))/fit.scale);return predictP(w,theta);}
+function applyLocalSchedule(index){if(schedulerMode()!=='fsrs6')return index;var m=localModel();if(!m)return index;Object.keys(m.states).forEach(function(mode){var target=index[mode];if(!target)return;Object.keys(m.states[mode]).forEach(function(k){var r=target[k],x=m.states[mode][k];if(r&&r.last===x.last&&r.n===x.good+x.bad){r.due=x.due;r.interval=x.interval;r.fsrs6=true;r.stability=x.stability;}});});return index;}
+function setScheduler(mode){
+ if(mode!=='fsrs6'&&mode!=='legacy')return;
+ var before=S.studyPrefs;S.studyPrefs=Object.assign({},before||{},{scheduler:mode});
+ if(!save()){S.studyPrefs=before;return;}skillCacheRef=null;renderDiagnostic();toast(mode==='fsrs6'?'已使用 FSRS-6 分项调度':'已恢复旧分项调度');
+}
+
 var skillCacheRef=null,skillCache=null,hearing=null,hearingAudio=null,hearingSpeech=false,hearingToken=0,privatePreview=null;
-function skillIndex(){if(skillCacheRef!==S.skillEvents){skillCacheRef=S.skillEvents;skillCache=buildSkills(S.skillEvents);}return skillCache;}
+function skillIndex(){if(skillCacheRef!==S.skillEvents){skillCacheRef=S.skillEvents;skillCache=applyLocalSchedule(buildSkills(S.skillEvents));}return skillCache;}
 function skillId(){return (typeof crypto!=='undefined'&&crypto.randomUUID)?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);}
 function skillSet(id,e){var next=Object.assign(Object.create(null),S.skillEvents||{});next[id]=e;S.skillEvents=next;}
 function skillEvent(word,mode,ok,at){return {word:word,mode:mode,ok:!!ok,at:at,updated:at,deleted:false};}
@@ -3053,14 +3074,15 @@ function renderMemoryEval(){
  try{
   var r=window.CET_MEMORY_EVAL.evaluate(normalizeSkills(S.skillEvents),ts()),labels={read:'认识自评',recognition:'客观辨义',listen:'听力辨义',spell:'拼写',dictation:'听写',context:'语境理解',senseContext:'语境题级',senseSelf:'历史义项自评'};
   var fmt=function(v){return v===null?'—':v.toFixed(4);};
-  el.innerHTML='<p class="daily-note">本机重放 '+r.events+' 条有效事件；首次 '+r.first+' 条、间隔不足24小时 '+r.short+' 条不计预测评分。冲突 '+r.conflicts+' 条、重复 '+r.duplicates+' 条排除。各能力分开，逐次先预测后更新。</p><div class="diag-scroll"><table class="diag-table"><thead><tr><th>能力</th><th>复测次数/词数</th><th>旧 Brier</th><th>FSRS Brier</th><th>旧/新 log loss</th></tr></thead><tbody>'+Object.keys(labels).map(function(m){var x=r.modes[m];return '<tr><th>'+labels[m]+'</th><td>'+x.old.n+'/'+x.items+'</td><td>'+fmt(x.old.brier)+'</td><td>'+fmt(x.fsrs.brier)+'</td><td>'+fmt(x.old.logLoss)+' / '+fmt(x.fsrs.logLoss)+'</td></tr>';}).join('')+'</tbody></table></div><p class="daily-note">误差越低越好；旧掌握指数仅作概率代理。样本少于100次复测或30个词时不作效果结论；即使达到该门槛，也需验证长期保持率与负担。自评不等同客观测试；当前不自动改变复习时间。</p>';
+  el.innerHTML='<p class="daily-note">本机重放 '+r.events+' 条有效事件；首次 '+r.first+' 条、间隔不足24小时 '+r.short+' 条不计预测评分。冲突 '+r.conflicts+' 条、重复 '+r.duplicates+' 条排除。各能力分开，逐次先预测后更新。</p><div class="diag-scroll"><table class="diag-table"><thead><tr><th>能力</th><th>复测次数/词数</th><th>旧 Brier</th><th>FSRS Brier</th><th>旧/新 log loss</th></tr></thead><tbody>'+Object.keys(labels).map(function(m){var x=r.modes[m];return '<tr><th>'+labels[m]+'</th><td>'+x.old.n+'/'+x.items+'</td><td>'+fmt(x.old.brier)+'</td><td>'+fmt(x.fsrs.brier)+'</td><td>'+fmt(x.old.logLoss)+' / '+fmt(x.fsrs.logLoss)+'</td></tr>';}).join('')+'</tbody></table></div><p class="daily-note">误差越低越好；旧掌握指数仅作概率代理。样本少于100次复测或30个词时不作效果结论；即使达到该门槛，也需验证长期保持率与负担。自评不等同客观测试；正式分项调度在 V68 设置中可回退。</p>';
+  var model=localModel();if(model){var summary=Object.keys(labels).map(function(m){var x=model.calibration[m];if(!x.ready)return '<tr><th>'+labels[m]+'</th><td>'+x.n+' · 样本不足</td><td>—</td><td>—</td><td>1.00</td></tr>';return '<tr><th>'+labels[m]+'</th><td>'+x.train+'/'+x.test+'</td><td>'+fmt(x.baseline.loss)+' / '+fmt(x.scaled.loss)+'</td><td>'+fmt(x.hlr.loss)+'</td><td>'+x.scale.toFixed(2)+'</td></tr>';}).join('');var fit=model.irt;el.innerHTML+='<h3>时间切分校准与 HLR 对照</h3><p class="daily-note">训练/留出至少100/40次且含正确和错误；用过去拟合、后段检查。仅当 FSRS 缩放候选留出误差改善且 Brier 不恶化才采用。留出用于门控，并非独立最终验证。</p><div class="diag-scroll"><table class="diag-table"><thead><tr><th>能力</th><th>训练/留出</th><th>FSRS 默认/候选 log loss</th><th>HLR log loss</th><th>生效稳定性倍数</th></tr></thead><tbody>'+summary+'</tbody></table></div><p>IRT 首次认识自评：'+(fit.ready?(fit.accepted?'候选通过本机留出门槛':'保留原预测')+'；训练 '+fit.train+' / 留出 '+fit.test+'；log loss '+fmt(fit.baseline.loss)+' → '+fmt(fit.candidate.loss):'样本不足，沿用原预测（'+fit.n+' 条首次记录）')+'</p><p class="daily-note">HLR 是本地半衰期回归对照，不采用 Duolingo 私有权重。只使用本机实际事件；旧错题本兼容调度保留。</p>';}
  }catch(e){el.textContent='本机评估失败，学习记录及复习计划未改动：'+String(e.message||e);}
 }
 
 function renderDiagnostic(){
  var el=document.getElementById('diagnosticBody');if(!el)return;var w=weeklyEvidence(S.skillEvents,ts()),weak=weakEvidence(w.all,5);
  el.innerHTML='<p class="daily-note">近7个本地自然日 · 主轮首次作答与独立专项测试（不含同批再认练习）。未测不记0分；自评与客观测试分开，写作/翻译暂无客观能力评分。</p><div class="diag-summary">'+Object.keys(modeLabels).map(function(m){var x=w.all[m];return '<div class="diag-item"><span>'+modeLabels[m]+'</span><b>'+scoreText(x)+'</b><small>'+x.ok+'/'+x.n+' 次'+(x.n>0&&x.n<5?' · 样本少':'')+'</small>'+(x.n?'<div class="goal-track"><i style="width:'+Math.round(x.ok/x.n*100)+'%"></i></div>':'<span class="diag-unmeasured">尚未测量</span>')+'</div>';}).join('')+'</div><p class="daily-note">'+(weak?'优先强化：'+modeLabels[weak]+'（本期样本至少5次，观察正确率，不等于官方分数）':'客观专项样本尚不足5次，建议先完成专项测试。')+'</p>'+(weak?'<button class="btn btn-primary wide" onclick="'+modeActions[weak]+'">练习当前薄弱项</button>':'<button class="btn btn-primary wide" onclick="App.openObjective(\'recognition\')">开始客观辨义测试</button>')+'<details class="study-panel diag-history"><summary>近七天学习效果 · 逐日数据</summary><p class="daily-note">每格为答对/作答次数，— 表示无记录。</p><div class="diag-scroll"><table class="diag-table"><thead><tr><th>日期</th>'+Object.keys(modeLabels).map(function(m){return '<th>'+modeLabels[m]+'</th>';}).join('')+'</tr></thead><tbody>'+w.days.map(function(d){return '<tr><th>'+d.date.slice(5)+'</th>'+Object.keys(modeLabels).map(function(m){var x=d.modes[m];return '<td>'+(x.n?x.ok+'/'+x.n:'—')+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div></details><h3>专项正确率趋势</h3><label for="trendMode">选择能力</label><select id="trendMode" onchange="App.renderTrend(this.value)">'+Object.keys(modeLabels).map(function(m){return '<option value="'+m+'">'+modeLabels[m]+'</option>';}).join('')+'</select><div id="trendBody"></div>';
- el.insertAdjacentHTML('beforeend','<details class="study-panel"><summary>记忆算法对照评估（V65 实验）</summary><p class="daily-note">比较原分项掌握指数与 FSRS-6 默认参数预测；仅在本机计算，不切换算法。</p><button class="btn btn-ghost wide" onclick="App.renderMemoryEval()">评估我的历史复习</button><div id="memoryEvalResult" aria-live="polite"></div></details>');
+ el.insertAdjacentHTML('beforeend','<details class="study-panel"><summary>记忆算法与本机校准（V68）</summary><p class="daily-note">分项调度：'+(schedulerMode()==='fsrs6'?'FSRS-6（默认90%目标；有证据时校准）':'旧版调度')+'。原错题本兼容计划保留；仅在本机运算。</p><button class="btn btn-ghost wide" onclick="App.setScheduler(\'fsrs6\')">使用 FSRS-6 分项调度</button><button class="btn btn-ghost wide" onclick="App.setScheduler(\'legacy\')">恢复旧分项调度</button><button class="btn btn-ghost wide" onclick="App.renderMemoryEval()">评估我的历史复习</button><div id="memoryEvalResult" aria-live="polite"></div></details>');
  renderTrend('recognition');
 }
 function renderTrend(mode){
@@ -3088,6 +3110,7 @@ var contextBank=[
  ['figure','The figure rose sharply last year.',['数字','弄明白','形象','雕像'],'此处 figure 表示数值。'],
  ['subject','History is her favorite subject.',['学科','须经','服从','主语'],'subject 作名词在此表示学科。']
 ];
+if(Array.isArray(window.CET_V68_QUESTIONS))contextBank=contextBank.concat(window.CET_V68_QUESTIONS);
 var objective=null;
 function contextSenseKey(item){return UPG.key(item[0],'context',item[1]);}
 function recordObjective(word,mode,ok,id,sense){
@@ -3107,20 +3130,21 @@ function showObjective(){
  var item=s.queue[s.i],isContext=s.mode==='context',prompt=isContext?item[1]:item.w;var options=isContext?shuffle(item[2].slice()):hearingChoices(item);
  if(options.length!==4){s.i++;showObjective();return;}
  s.answer=isContext?item[2][0]:hearingGloss(item);s.options=options;s.locked=false;s.eventId='';
- el.innerHTML='<div class="step-head"><b>'+modeLabels[s.mode]+'</b><span>'+(s.i+1)+' / '+s.queue.length+'</span></div><p class="daily-note">'+(isContext?'原创语境专项 · 判断加粗词的句中义':'客观看词辨义 · 不自动朗读答案')+'</p><div class="quiz-card"><div class="objective-prompt" lang="en">'+(isContext?esc(prompt).replace(new RegExp('\\b'+item[0]+'(?:s|d|ed|ing)?\\b','i'),function(x){return '<b>'+x+'</b>';}):esc(prompt))+'</div></div>'+options.map(function(g,i){return '<button class="btn btn-ghost hearing-option obj-option" onclick="App.answerObjective('+i+')">'+String.fromCharCode(65+i)+'. '+esc(g)+'</button>';}).join('')+'<div id="objectiveFeedback" aria-live="polite"></div><button id="objectiveNext" class="btn btn-ghost wide" onclick="App.nextObjective()">跳过（不计分）</button>';
+ el.innerHTML='<div class="step-head"><b>'+modeLabels[s.mode]+'</b><span>'+(s.i+1)+' / '+s.queue.length+'</span></div><p class="daily-note">'+(isContext?(item[4]==='collocation'?'原创搭配专项 · 选择适合空格的词':'原创语境专项 · 判断目标词 '+esc(item[0])+' 的句中义'):'客观看词辨义 · 不自动朗读答案')+'</p><div class="quiz-card"><div class="objective-prompt" lang="en">'+(isContext?esc(prompt).replace(new RegExp('\\b'+item[0]+'(?:s|d|ed|ing)?\\b','i'),function(x){return '<b>'+x+'</b>';}):esc(prompt))+'</div></div>'+options.map(function(g,i){return '<button class="btn btn-ghost hearing-option obj-option" onclick="App.answerObjective('+i+')">'+String.fromCharCode(65+i)+'. '+esc(g)+'</button>';}).join('')+'<div id="objectiveFeedback" aria-live="polite"></div><button id="objectiveNext" class="btn btn-ghost wide" onclick="App.nextObjective()">跳过（不计分）</button>';
 }
 function answerObjective(i){
  var s=objective;if(!s||s.locked||!Number.isInteger(i)||i<0||i>=s.options.length)return;var item=s.queue[s.i],ok=s.options[i]===s.answer,key=s.mode==='context'?item[0]:wordKey(item);
  var eventId='objective:'+skillId();if(!recordObjective(key,s.mode,ok,eventId,s.mode==='context'?contextSenseKey(item):null))return;s.eventId=eventId;s.lastOk=ok;s.locked=true;s.answered++;if(ok)s.ok++;
- document.querySelectorAll('.obj-option').forEach(function(b){b.disabled=true;});document.getElementById('objectiveFeedback').innerHTML='<div class="skill-mini"><b>'+(ok?'正确':'错误')+'</b><p>正确答案：'+esc(s.answer)+'</p>'+(s.mode==='context'?'<p>'+esc(item[3])+'</p>':'<button class="link-btn" onclick="App.dismissObjective()">选项有歧义，本题不计</button>')+'</div>';document.getElementById('objectiveNext').textContent='下一题';
+ document.querySelectorAll('.obj-option').forEach(function(b){b.disabled=true;});document.getElementById('objectiveFeedback').innerHTML='<div class="skill-mini"><b>'+(ok?'正确':'错误')+'</b><p>正确答案：'+esc(s.answer)+'</p>'+(s.mode==='context'?'<p>'+esc(item[3])+'</p>':'')+'<button class="link-btn" onclick="App.dismissObjective()">选项有歧义，本题不计</button>'+'</div>';document.getElementById('objectiveNext').textContent='下一题';
 }
-function dismissObjective(){var s=objective;if(!s||!s.eventId||!s.locked||s.mode!=='recognition')return;var id=s.eventId,e=(S.skillEvents||{})[id];if(!e||e.deleted)return;var events=Object.assign(Object.create(null),S.skillEvents);events[id]=Object.assign({},e,{deleted:true,updated:Math.max(ts(),e.updated+1)});var next=Object.assign({},S,{skillEvents:events});try{localStorage.setItem(LS,JSON.stringify(next));S=next;s.answered--;if(s.lastOk)s.ok--;s.eventId='';document.getElementById('objectiveFeedback').textContent='本题已作废，不纳入掌握度和正确率';}catch(e){toast('未能保存作废操作');}}
+function dismissObjective(){var s=objective;if(!s||!s.eventId||!s.locked)return;var id=s.eventId,e=(S.skillEvents||{})[id];if(!e||e.deleted)return;var events=Object.assign(Object.create(null),S.skillEvents);events[id]=Object.assign({},e,{deleted:true,updated:Math.max(ts(),e.updated+1)});if(events['sense:'+id]){var se=events['sense:'+id];events['sense:'+id]=Object.assign({},se,{deleted:true,updated:Math.max(ts(),se.updated+1)});}var next=Object.assign({},S,{skillEvents:events});try{localStorage.setItem(LS,JSON.stringify(next));S=next;s.answered--;if(s.lastOk)s.ok--;s.eventId='';document.getElementById('objectiveFeedback').textContent='本题已作废，不纳入掌握度和正确率';}catch(e){toast('未能保存作废操作');}}
 function nextObjective(){if(!objective)return;objective.i++;showObjective();}
 var examRows=[],sourceFilter={};
 function examCenter(){
  var el=document.getElementById('examCenterBody');if(!el)return;
  el.innerHTML='<h3>真题词汇来源</h3><p class="daily-note">按已有来源文字提取考次、套卷和题型；未标注不猜测。出现卷数仅来自当前词库记录，不代表完整历年考频。</p><div class="filter-grid"><label>级别<select id="srcLevel" onchange="App.filterExam()"><option value="">全部</option><option value="4">四级</option><option value="6">六级</option></select></label><label>年份<select id="srcYear" onchange="App.filterExam()"><option value="">全部</option>'+Array.from(new Set(resourceCatalog.map(function(c){return c.year;}))).sort(function(a,b){return b-a;}).map(function(y){return '<option>'+y+'</option>';}).join('')+'</select></label><label>月份<select id="srcMonth" onchange="App.filterExam()"><option value="">全部</option>'+[3,6,7,9,12].map(function(x){return '<option>'+x+'</option>';}).join('')+'</select></label><label>套卷<select id="srcSet" onchange="App.filterExam()"><option value="">全部</option><option>1</option><option>2</option><option>3</option></select></label><label>题型<select id="srcType" onchange="App.filterExam()"><option value="">全部</option>'+['听力','选词填空','段落匹配','仔细阅读','阅读','翻译','写作','未标注'].map(function(x){return '<option>'+x+'</option>';}).join('')+'</select></label></div><div id="sourceWords"></div><h3>历年资料索引</h3><button class="btn btn-primary wide" onclick="App.openExamPack(\'all\')">四六级 · 雅思资料库</button><button class="btn btn-ghost wide" onclick="App.go(\'audit\')">逐文件核对清单（含哈希）</button><p class="daily-note">外部项目索引列有55个考次；文件数量不是套数。仅收录目录入口，题目、答案和音频未逐份核对，不能标为正式入库。</p><p><a href="https://eol.nju.edu.cn/cet4/" target="_blank" rel="noopener noreferrer">南京大学四级自测（外部资源入口）</a> · <a href="https://github.com/0609x/CET46-Resources/blob/main/RIGHTS.md" target="_blank" rel="noopener noreferrer">资料权利说明</a></p><div id="sourceCatalog"></div>';
  var corpus=window.CET_FREQUENCY,scope=document.createElement('div');scope.className='study-panel';scope.innerHTML='<h3>考频证据覆盖</h3><p class="daily-note">仅统计已核对的公开样本词位，不是历年总考频；未收录不等于未出现。四级与六级分开。</p>'+[4,6].map(function(lv){var rows=(corpus&&corpus.papers||[]).filter(function(p){return p.level===lv;});return '<p>'+(lv===4?'四级':'六级')+'：'+rows.filter(function(p){return p.scope==='full-paper';}).length+' 套整卷 · '+rows.length+' 个样本 · '+rows.reduce(function(n,p){return n+p.count;},0)+' 个词位</p>'+rows.map(function(p){return '<details><summary>'+esc(p.id+' · '+p.section)+'</summary>'+p.sources.map(function(u){return '<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(u)+'</a><br>';}).join('')+'</details>';}).join('');}).join('');el.insertBefore(scope,el.firstChild);
+ var ref=window.CET_REFERENCE_FREQ;if(ref&&ref.sources){var panel=document.createElement('div');panel.className='study-panel';panel.innerHTML='<h3>第三方词频参考 · 与已核验样本分离</h3>'+Object.keys(ref.sources).map(function(lv){var x=ref.sources[lv];return '<p><a target="_blank" rel="noopener noreferrer" href="'+esc(x.url)+'">'+(lv==='4'?'四级':'六级')+' '+esc(x.period)+'</a> · '+x.imported+' 条词元统计</p><p class="daily-note">'+esc(x.scope)+'。文档数不能当作已核验套卷数。</p>';}).join('');el.insertBefore(panel,scope.nextSibling);}
  filterExam();
 }
 function filterExam(){
@@ -3131,7 +3155,7 @@ function filterExam(){
  if(cat)cat.innerHTML=rows.map(function(x){return '<a class="catalog-row" href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer"><b>'+x.year+'年'+x.month+'月 · '+(x.level===4?'四级':'六级')+'</b><small>PDF '+x.pdf+' / Word '+x.word+' / 解析文件 '+x.answers+' / 音频目录文件 '+x.audio+' · 含说明文本，内容待核验</small></a>';}).join('')+'<p class="daily-note">套卷和题型仅筛选已录入的词汇，不用于推测外部文件对应关系。</p>';
 }
 function trainSourceWords(){var q=examRows.map(function(x){return x.w;}).filter(function(w){return hearingGloss(w);});if(!q.length)return;if(S.session&&S.session.queue&&S.session.queue.length&&!confirm('将替换未完成的词汇测验，已保存记录不变。继续？'))return;startQuiz('normal',{queue:q.slice(0,20)});}
-function prefs(){var p=S.studyPrefs||{};return {goal:[10,20,30,40,60,100].includes(+p.goal)?+p.goal:30,theme:['light','dark','auto'].includes(p.theme)?p.theme:'auto',size:[1,1.1,1.2].includes(+p.size)?+p.size:1,motion:p.motion===true,examDate:/^\d{4}-\d{2}-\d{2}$/.test(p.examDate||'')?p.examDate:''};}
+function prefs(){var p=S.studyPrefs||{};return {goal:[10,20,30,40,60,100].includes(+p.goal)?+p.goal:30,theme:['light','dark','auto'].includes(p.theme)?p.theme:'auto',size:[1,1.1,1.2].includes(+p.size)?+p.size:1,motion:p.motion===true,scheduler:p.scheduler==='legacy'?'legacy':'fsrs6',examDate:/^\d{4}-\d{2}-\d{2}$/.test(p.examDate||'')?p.examDate:''};}
 function applyStudyPrefs(){var p=prefs(),root=document.documentElement;if(root){root.setAttribute('data-study-theme',p.theme);root.setAttribute('data-study-motion',p.motion?'reduce':'normal');root.style.setProperty('--study-scale',String(p.size));}}
 function setStudyPrefs(){var p=prefs(),get=function(id){return document.getElementById(id);};p.goal=+get('goalSetting').value;p.theme=get('themeSetting').value;p.size=+get('sizeSetting').value;p.motion=get('motionSetting').checked;p.examDate=get('examDateSetting').value;S.studyPrefs=p;save();applyStudyPrefs();renderHome();toast('学习设置已更新');}
 function renderStudyPrefs(){var p=prefs(),el=document.getElementById('studyPrefs');if(!el)return;el.innerHTML='<h3>学习计划与阅读体验</h3><div class="filter-grid"><label>每日实际作答目标<select id="goalSetting">'+[10,20,30,40,60,100].map(function(x){return '<option '+(x===p.goal?'selected':'')+'>'+x+'</option>';}).join('')+'</select></label><label>考试日期（自行填写）<input id="examDateSetting" type="date" value="'+esc(p.examDate)+'"></label><label>外观<select id="themeSetting">'+[['auto','跟随系统'],['light','浅色'],['dark','深色']].map(function(x){return '<option value="'+x[0]+'" '+(x[0]===p.theme?'selected':'')+'>'+x[1]+'</option>';}).join('')+'</select></label><label>学习正文大小<select id="sizeSetting">'+[1,1.1,1.2].map(function(x){return '<option value="'+x+'" '+(x===p.size?'selected':'')+'>'+Math.round(x*100)+'%</option>';}).join('')+'</select></label></div><label class="check-line"><input id="motionSetting" type="checkbox" '+(p.motion?'checked':'')+'> 减少动画</label><button class="btn btn-ghost wide" onclick="App.setStudyPrefs()">保存设置</button>';}
@@ -3292,7 +3316,7 @@ window.App={
   downloadReleaseRaw:downloadReleaseRaw,
   filterSourceAudit:filterSourceAudit,chooseSourceAudit:chooseSourceAudit,verifySourceFile:verifySourceFile,saveTranslationDraft:saveTranslationDraft,saveTranslationVersion:saveTranslationVersion,runLocalReview:runLocalReview,copyReviewPrompt:copyReviewPrompt,importChatReview:importChatReview,
   connectPrivate:connectPrivate,disconnectPrivate:disconnectPrivate,autoPrivate:autoPrivate,syncPrivateProgress:syncPrivateProgress,saveAudioCopy:saveAudioCopy,persistAudioStorage:persistAudioStorage,openAudioCopy:openAudioCopy,downloadAudioCopy:downloadAudioCopy,deleteAudioCopy:deleteAudioCopy,alignAudioNow:alignAudioNow,exportTimedSrt:exportTimedSrt,
-  dismissObjective:dismissObjective,dismissHearing:dismissHearing,renderTrend:renderTrend,renderMemoryEval:renderMemoryEval,openObjective:openObjective,answerObjective:answerObjective,nextObjective:nextObjective,filterExam:filterExam,trainSourceWords:trainSourceWords,setStudyPrefs:setStudyPrefs,loadTimedCaptions:loadTimedCaptions,toggleTimedText:toggleTimedText,shiftCue:shiftCue,jumpCue:jumpCue,lookupSpeak:lookupSpeak,
+  dismissObjective:dismissObjective,dismissHearing:dismissHearing,renderTrend:renderTrend,renderMemoryEval:renderMemoryEval,setScheduler:setScheduler,openObjective:openObjective,answerObjective:answerObjective,nextObjective:nextObjective,filterExam:filterExam,trainSourceWords:trainSourceWords,setStudyPrefs:setStudyPrefs,loadTimedCaptions:loadTimedCaptions,toggleTimedText:toggleTimedText,shiftCue:shiftCue,jumpCue:jumpCue,lookupSpeak:lookupSpeak,
   newWriting:newWriting,resumeWriting:resumeWriting,beginWriting:beginWriting,saveWriting:saveWriting,finishWriting:finishWriting,copyWriting:copyWriting,sampleReading:sampleReading,readLocalFile:readLocalFile,importReading:importReading,copyReadingFormat:copyReadingFormat,resumeReading:resumeReading,answerReading:answerReading,addReadWord:addReadWord,loadMedia:loadMedia,mediaError:mediaError,mediaRate:mediaRate,mediaMark:mediaMark,mediaLoop:mediaLoop,mediaTick:mediaTick,mediaTranscript:mediaTranscript,mediaCompare:mediaCompare,
   startToday:startToday,startExamTraining:startExamTraining,startHearing:startHearing,playHearing:playHearing,hearingAccent:hearingAccent,setHearingRate:setHearingRate,answerHearing:answerHearing,nextHearing:nextHearing,readPrivateFile:readPrivateFile,previewPrivate:previewPrivate,confirmPrivate:confirmPrivate,
   go:go, setLevel:setLevel, startQuiz:startQuiz, resumeQuiz:resumeQuiz, restartQuiz:restartQuiz,
