@@ -1134,6 +1134,7 @@ function phaseLabel(){
   return base;
 }
 function showQuiz(){
+  bindQuizSwipe();
   var ss=S.session;
   if(!ss || !ss.queue) return;
   if(ss.mode==='overview'){ go('overview'); renderOverview(); return; }
@@ -1468,6 +1469,43 @@ function jumpTo(i){
   var ss=S.session;if(!ss||!Array.isArray(ss.queue))return;
   i=parseInt(i,10);if(!Number.isInteger(i)||i<0||i>=ss.queue.length)return;
   var prev=ss.idx;ss.idx=i;if(!save()){ss.idx=prev;return;}showQuiz();
+}
+/* 已答词卡支持左滑继续；上下滚动和交互控件保持原行为。 */
+function bindQuizSwipe(){
+  var card=document.getElementById('quizCard');
+  if(!card||card.dataset.quizSwipeBound)return;
+  card.dataset.quizSwipeBound='1';
+  card.style.touchAction='pan-y pinch-zoom';
+  var start=null;
+  function answered(){
+    var view=document.getElementById('view-quiz'),ss=S.session;
+    if(!view||!view.classList.contains('active')||!ss||ss.type==='spell'||!Array.isArray(ss.queue))return null;
+    var w=ss.queue[ss.idx];
+    return w&&ss.ans&&ss.ans[wAnsKey(ss.mode,w)]?ss:null;
+  }
+  card.addEventListener('touchstart',function(e){
+    start=null;
+    var ss=answered();
+    if(!ss||e.touches.length!==1||!e.target||typeof e.target.closest!=='function'||e.target.closest('button,a,input,textarea,select,summary,[contenteditable],[role="button"]'))return;
+    var t=e.touches[0];
+    start={id:t.identifier,x:t.clientX,y:t.clientY,session:ss,index:ss.idx,mode:ss.mode,round:ss.round};
+  },{passive:true});
+  card.addEventListener('touchcancel',function(){start=null;},{passive:true});
+  card.addEventListener('touchmove',function(e){
+    if(!start)return;
+    if(e.touches.length!==1){start=null;return;}
+    var t=e.touches[0],dx=Math.abs(t.clientX-start.x),dy=Math.abs(t.clientY-start.y);
+    if(t.identifier!==start.id||(dy>16&&dy>=dx))start=null;
+  },{passive:true});
+  card.addEventListener('touchend',function(e){
+    var p=start;start=null;
+    var ss=answered();
+    if(!p||!ss||ss!==p.session||ss.idx!==p.index||ss.mode!==p.mode||ss.round!==p.round||e.touches.length)return;
+    var t=Array.from(e.changedTouches).find(function(x){return x.identifier===p.id;});
+    if(!t)return;
+    var dx=p.x-t.clientX,dy=Math.abs(p.y-t.clientY);
+    if(dx>=65&&dx>=1.5*dy&&!(window.getSelection&&String(window.getSelection())))nextWord();
+  },{passive:true});
 }
 function nextWord(){
   var ss=S.session;if(!ss||!Array.isArray(ss.queue))return;
