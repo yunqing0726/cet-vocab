@@ -14,10 +14,11 @@ function clean(events,now){const groups=new Map();
 function stats(rows,pred){let loss=0,brier=0,n=0;for(const r of rows){const y=+r.ok,p=clamp(pred(r),1e-6,1-1e-6);if(!Number.isFinite(p))throw Error('Nonfinite probability');loss-=y*Math.log(p)+(1-y)*Math.log(1-p);brier+=(p-y)**2;n++;}return {n,loss:n?loss/n:null,brier:n?brier/n:null};}
 function partition(rows){if(rows.length<140)return null;let cut=rows[Math.floor(rows.length*.7)].at;let train=rows.filter(r=>r.at<cut).slice(-3000),test=rows.filter(r=>r.at>=cut).slice(-1000);const enough=a=>a.some(r=>r.ok)&&a.some(r=>!r.ok);if(train.length<100||test.length<40||new Set(train.map(r=>r.word)).size<20||new Set(test.map(r=>r.word)).size<10||!enough(train)||!enough(test))return null;return {train,test};}
 function hlrP(r,w){const h=clamp(2**(w[0]+w[1]*Math.log2(1+r.good)+w[2]*Math.log2(1+r.bad)),.01,36500);return 2**(-r.elapsed/h);}
+function scaledRetrieval(r,scale){return F.retrieval(clamp(r.stability*scale,.001,36500),r.elapsed);}
 function fitMemory(rows){const part=partition(rows);if(!part)return {scale:1,ready:false,n:rows.length};const {train,test}=part;let best={loss:Infinity,w:null};
  for(const a of [-1,0,1,2,3,4])for(const b of [.25,.75,1.25,1.75])for(const c of [-1.5,-.75,-.25]){const w=[a,b,c],loss=stats(train,r=>hlrP(r,w)).loss+.001*(a*a+b*b+c*c);if(loss<best.loss)best={loss,w};}
- let candidate=1,loss=Infinity;for(const sc of [.5,.75,1,1.25,1.5,2]){const z=stats(train,r=>F.retrieval(r.stability*sc,r.elapsed)).loss+.004*Math.log(sc)**2;if(z<loss){loss=z;candidate=sc;}}
- const baseline=stats(test,r=>F.retrieval(r.stability,r.elapsed)),scaled=stats(test,r=>F.retrieval(r.stability*candidate,r.elapsed)),old=stats(test,r=>r.oldP),hlr=stats(test,r=>hlrP(r,best.w));
+ let candidate=1,loss=Infinity;for(const sc of [.5,.75,1,1.25,1.5,2]){const z=stats(train,r=>scaledRetrieval(r,sc)).loss+.004*Math.log(sc)**2;if(z<loss){loss=z;candidate=sc;}}
+ const baseline=stats(test,r=>F.retrieval(r.stability,r.elapsed)),scaled=stats(test,r=>scaledRetrieval(r,candidate)),old=stats(test,r=>r.oldP),hlr=stats(test,r=>hlrP(r,best.w));
  const scale=scaled.loss+.005<baseline.loss&&scaled.brier<=baseline.brier?candidate:1;
  return {n:rows.length,ready:true,train:train.length,test:test.length,scale,candidate,baseline,scaled,hlr,old,weights:best.w};
 }

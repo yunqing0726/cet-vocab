@@ -2655,6 +2655,7 @@ function buildSkills(events){
 
 function skillScore(rec,now){
   if(!rec||!rec.n)return null;
+  if(rec.fsrs6&&window.CET_MEMORY_EVAL&&rec.stability>=.001)return Math.round(100*window.CET_MEMORY_EVAL.retrieval(rec.stability,Math.max(0,now-rec.last)/86400000));
   const evidence=.7*(rec.ok+1)/(rec.n+2)+.3*Math.min(1,rec.streak/3);
   const days=Math.max(0,now-rec.last)/86400000;
   const stability=Math.max(1,rec.interval/86400000);
@@ -2682,7 +2683,7 @@ function localModel(){
  return localModelCache;
 }
 function schedulerMode(){return S.studyPrefs&&S.studyPrefs.scheduler==='legacy'?'legacy':'fsrs6';}
-function calibratedPrediction(w,theta){var model=localModel(),fit=model&&model.irt;if(schedulerMode()==='fsrs6'&&fit&&fit.accepted)return window.CET_V68_MODEL.sig((fit.theta-wordB(w))/fit.scale);return predictP(w,theta);}
+function calibratedPrediction(w,theta){if(schedulerMode()!=='fsrs6')return predictP(w,theta);var model=localModel(),fit=model&&model.irt;if(fit&&fit.accepted)return window.CET_V68_MODEL.sig((fit.theta-wordB(w))/fit.scale);return predictP(w,theta);}
 function applyLocalSchedule(index){if(schedulerMode()!=='fsrs6')return index;var m=localModel();if(!m)return index;Object.keys(m.states).forEach(function(mode){var target=index[mode];if(!target)return;Object.keys(m.states[mode]).forEach(function(k){var r=target[k],x=m.states[mode][k];if(r&&r.last===x.last&&r.n===x.good+x.bad){r.due=x.due;r.interval=x.interval;r.fsrs6=true;r.stability=x.stability;}});});return index;}
 function setScheduler(mode){
  if(mode!=='fsrs6'&&mode!=='legacy')return;
@@ -2715,7 +2716,7 @@ function skillSummary(w){
   var k=wordKey(w),idx=skillIndex(),now=ts();
   return '<div class="skill-mini"><div class="phrase-title">分项掌握指数 · 仅基于实际作答</div>'+[['read','认识自评'],['recognition','客观辨义'],['listen','听音辨义'],['spell','看义拼写'],['dictation','听音拼写'],['context','语境理解']].map(function(m){
     var r=idx[m[0]][k],score=skillScore(r,now);return '<div class="skill-line"><span>'+m[1]+'</span><span class="skill-track"><i style="width:'+ (score===null?0:score)+'%"></i></span><b>'+ (score===null?'未测':score+'%')+'</b></div>'+(r?'<small class="skill-evidence">'+r.ok+'/'+r.n+' 次答对 · '+(r.due<=now?'已到期':'未到期')+'</small>':'');
-  }).join('')+'<small>旧版综合记录不倒推分项成绩。语境指数仅使用实际专项作答；指数为训练估计，不是考试分数。</small></div>';
+  }).join('')+'<small>旧版综合记录不倒推分项成绩。FSRS-6 分项为当前估计可提取概率，旧版为掌握指数；语境仅用实际专项作答，不是考试分数。</small></div>';
 }
 function stopHearing(){
   hearingToken++;
@@ -3075,7 +3076,7 @@ function renderMemoryEval(){
   var r=window.CET_MEMORY_EVAL.evaluate(normalizeSkills(S.skillEvents),ts()),labels={read:'认识自评',recognition:'客观辨义',listen:'听力辨义',spell:'拼写',dictation:'听写',context:'语境理解',senseContext:'语境题级',senseSelf:'历史义项自评'};
   var fmt=function(v){return v===null?'—':v.toFixed(4);};
   el.innerHTML='<p class="daily-note">本机重放 '+r.events+' 条有效事件；首次 '+r.first+' 条、间隔不足24小时 '+r.short+' 条不计预测评分。冲突 '+r.conflicts+' 条、重复 '+r.duplicates+' 条排除。各能力分开，逐次先预测后更新。</p><div class="diag-scroll"><table class="diag-table"><thead><tr><th>能力</th><th>复测次数/词数</th><th>旧 Brier</th><th>FSRS Brier</th><th>旧/新 log loss</th></tr></thead><tbody>'+Object.keys(labels).map(function(m){var x=r.modes[m];return '<tr><th>'+labels[m]+'</th><td>'+x.old.n+'/'+x.items+'</td><td>'+fmt(x.old.brier)+'</td><td>'+fmt(x.fsrs.brier)+'</td><td>'+fmt(x.old.logLoss)+' / '+fmt(x.fsrs.logLoss)+'</td></tr>';}).join('')+'</tbody></table></div><p class="daily-note">误差越低越好；旧掌握指数仅作概率代理。样本少于100次复测或30个词时不作效果结论；即使达到该门槛，也需验证长期保持率与负担。自评不等同客观测试；正式分项调度在 V68 设置中可回退。</p>';
-  var model=localModel();if(model){var summary=Object.keys(labels).map(function(m){var x=model.calibration[m];if(!x.ready)return '<tr><th>'+labels[m]+'</th><td>'+x.n+' · 样本不足</td><td>—</td><td>—</td><td>1.00</td></tr>';return '<tr><th>'+labels[m]+'</th><td>'+x.train+'/'+x.test+'</td><td>'+fmt(x.baseline.loss)+' / '+fmt(x.scaled.loss)+'</td><td>'+fmt(x.hlr.loss)+'</td><td>'+x.scale.toFixed(2)+'</td></tr>';}).join('');var fit=model.irt;el.innerHTML+='<h3>时间切分校准与 HLR 对照</h3><p class="daily-note">训练/留出至少100/40次且含正确和错误；用过去拟合、后段检查。仅当 FSRS 缩放候选留出误差改善且 Brier 不恶化才采用。留出用于门控，并非独立最终验证。</p><div class="diag-scroll"><table class="diag-table"><thead><tr><th>能力</th><th>训练/留出</th><th>FSRS 默认/候选 log loss</th><th>HLR log loss</th><th>生效稳定性倍数</th></tr></thead><tbody>'+summary+'</tbody></table></div><p>IRT 首次认识自评：'+(fit.ready?(fit.accepted?'候选通过本机留出门槛':'保留原预测')+'；训练 '+fit.train+' / 留出 '+fit.test+'；log loss '+fmt(fit.baseline.loss)+' → '+fmt(fit.candidate.loss):'样本不足，沿用原预测（'+fit.n+' 条首次记录）')+'</p><p class="daily-note">HLR 是本地半衰期回归对照，不采用 Duolingo 私有权重。只使用本机实际事件；旧错题本兼容调度保留。</p>';}
+  var model=localModel();if(model){var summary=Object.keys(labels).map(function(m){var x=model.calibration[m];if(!x.ready)return '<tr><th>'+labels[m]+'</th><td>'+x.n+' · 样本不足</td><td>—</td><td>—</td><td>1.00</td></tr>';return '<tr><th>'+labels[m]+'</th><td>'+x.train+'/'+x.test+'</td><td>'+fmt(x.baseline.loss)+' / '+fmt(x.scaled.loss)+'</td><td>'+fmt(x.hlr.loss)+'</td><td>'+x.scale.toFixed(2)+'</td></tr>';}).join('');var fit=model.irt;el.innerHTML+='<h3>时间切分校准与 HLR 对照</h3><p class="daily-note">训练/留出至少100/40次且含正确和错误；用过去拟合、后段检查。仅当 FSRS 缩放候选留出误差改善且 Brier 不恶化才采用。留出用于门控，并非独立最终验证。</p><div class="diag-scroll"><table class="diag-table"><thead><tr><th>能力</th><th>训练/留出</th><th>FSRS 默认/候选 log loss</th><th>HLR log loss</th><th>生效稳定性倍数</th></tr></thead><tbody>'+summary+'</tbody></table></div><p>IRT 首次认识自评：'+(fit.ready?(fit.accepted?'候选通过本机留出门槛':'保留原预测')+'；训练 '+fit.train+' / 留出 '+fit.test+'；固定尺度拟合 / 候选尺度 log loss '+fmt(fit.baseline.loss)+' → '+fmt(fit.candidate.loss):'样本不足，沿用原预测（'+fit.n+' 条首次记录）')+'</p><p class="daily-note">HLR 是本地半衰期回归对照，不采用 Duolingo 私有权重。只使用本机实际事件；旧错题本兼容调度保留。</p>';}
  }catch(e){el.textContent='本机评估失败，学习记录及复习计划未改动：'+String(e.message||e);}
 }
 

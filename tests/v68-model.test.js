@@ -12,3 +12,6 @@ assert.equal(M.partition(rows.slice(0,20)),null);assert.equal(M.fitIRT(rows.map(
 const data={levels:{4:{retain:[25,9]},6:{retain:[9,5]}}};
 assert.ok(M.prior('retain',4,data)>0);assert.equal(M.prior('unknown',4,data),0);assert.equal(M.prior('question',4,{levels:{4:{question:[500,31]}}}),0);assert.equal(M.referenceRows('retain','both',data).length,2);assert.equal(M.referenceRows('retain',4,data)[0].tf,25);assert.equal(M.referenceRows('__proto__',4,data).length,0);
 console.log('V68 calibration/schedule/frequency tests passed');
+
+const extreme=rows.map(x=>({...x,stability:.001}));assert.ok(M.fitMemory(extreme).ready);
+console.log('V68 minimum stability regression passed');
