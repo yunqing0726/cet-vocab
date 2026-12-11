@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#f6f2e9">
 <title>词频通 · 四六级词汇手册</title>
-<link rel="stylesheet" href="style.css?v=20261210adaptive">
+<link rel="stylesheet" href="style.css?v=20261211v64">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 </head>
@@ -132,8 +132,11 @@
     </div>
     <!-- 题号条：点已答过的题号可以回去修改答案 -->
     <div class="ans-strip" id="ansStrip"></div>
-    <div class="quiz-card" id="quizCard">
+    <div class="quiz-carousel" id="quizCarousel"><div class="quiz-track" id="quizTrack">
+      <div class="quiz-peek quiz-peek-prev" id="quizPrevPeek" aria-hidden="true" hidden></div>
+      <div class="quiz-card" id="quizCard">
       <div class="quiz-hint" id="quizHint">这个词，你认识吗？</div>
+      <div class="quiz-pos" id="quizPos" hidden></div>
       <div class="word-display" id="quizWord">—</div>
       <div class="ipa-line" id="quizIpa"></div>
       <div class="speak-row" id="quizSpeakRow">
@@ -158,6 +161,8 @@
       </div>
     </div>
 
+      <div class="quiz-peek quiz-peek-next" id="quizNextPeek" aria-hidden="true" hidden></div>
+    </div></div>
     <p class="tip" id="quizTip" role="status" aria-live="polite"></p>
     <div id="quizDock" class="quiz-dock" role="group" aria-label="测验操作">
     <div class="answer-actions" id="quizActions">
@@ -442,6 +447,7 @@
 <script src="essay_data.js?v=20261208c"></script>
 <script src="exam_audit.js?v=20261209audit"></script>
 <script src="exam_expansion.js?v=20261210ui"></script>
-<script src="app.js?v=20261211bidir"></script>
+<script src="vocab_upgrade.js?v=20261211v64"></script>
+<script src="app.js?v=20261211v64"></script>
 </body>
 </html>

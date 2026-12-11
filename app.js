@@ -1133,6 +1133,44 @@ function phaseLabel(){
   if(ss.mode==='final') return '打乱小测';
   return base;
 }
+/* V64: numbered senses, textbook provenance, and independent self-assessment. */
+var UPG=window.CET_UPGRADE;
+function commonSenses(w){
+ var base=w.isCollege?ALL.find(function(x){return x.w.toLowerCase()===w.w.toLowerCase();}):w,e=(base&&base.exam)||w.exam;
+ return UPG.senses(base?base.m:w.m,e&&e.meanings,typeof freqEvidence==='function'?freqEvidence(w).senses:null);
+}
+function bookRows(w){return COLLEGE.filter(function(x){return x.w.toLowerCase()===w.w.toLowerCase();});}
+function wordPosLabels(w){return Array.from(new Set(commonSenses(w).map(function(x){return x.p;}).concat(bookRows(w).map(function(x){return UPG.pos(x.m[0]&&x.m[0].p);})).join(' / ').split(' / ').filter(Boolean))).join('　');}
+function senseState(w,r){return (skillIndex().senseSelf||{})[UPG.key(w.w,r.p,r.t)];}
+function circleNo(i){return i<20?String.fromCharCode(0x2460+i):'('+String(i+1)+')';}
+function renderNumberedMeanings(w){
+ var el=document.getElementById('answerMean');if(!el)return;
+ var rows=commonSenses(w),books=bookRows(w),canRate=S.session&&S.session.type!=='spell';
+ var html='<div class="sense-heading">常见释义 <small>'+(rows.some(function(r){return r.n>0;})?'已核对样本义项优先':'原词库顺序 · 非实测义项考频')+'</small></div>';
+ html+=rows.map(function(r,i){var st=senseState(w,r),state=st?(st.streak?'已标记认识':'已标记不熟'):'未单独评估';return '<div class="sense-row"><span class="sense-no">'+circleNo(i)+'</span><div class="sense-body"><span class="pos">'+esc(r.p)+'</span>'+esc(r.t)+(r.n?' <small class="sense-evidence">样本命中 '+r.n+'</small>':'')+(r.source==='supplement'?' <small class="sense-evidence">来源补充</small>':'')+(canRate&&r.t!=='待补充释义'?'<div class="sense-actions"><button type="button" class="sense-btn '+(st&&!st.streak?'selected-miss':'')+'" onclick="App.markSense('+i+',false)" aria-label="第'+(i+1)+'义项不熟">不熟</button><button type="button" class="sense-btn '+(st&&st.streak?'selected-known':'')+'" onclick="App.markSense('+i+',true)" aria-label="第'+(i+1)+'义项认识">认识</button><small>'+state+'</small></div>':'')+'</div></div>';}).join('');
+ if(!rows.length)html+='<p>释义待补充</p>';
+ if(books.length)html+='<div class="book-meanings"><div class="sense-heading">大学英语教材 <small>现有教材词库记录</small></div>'+books.map(function(b){var m=b.m[0]||{};return '<div class="book-meaning"><span class="pos">'+esc(UPG.pos(m.p))+'</span>'+esc(b.zb||m.t)+(b.zb&&b.zb!==m.t?'<div class="book-general">教材词库补充：'+esc(m.t)+'</div>':'')+'<small>'+esc((BOOK_NAME[b.book]||b.book||'')+' · Unit '+b.unit+(b.unitTitle?' · '+b.unitTitle:'')+(b.page?' · P'+b.page:''))+'</small></div>';}).join('')+'</div>';
+ el.innerHTML=html;
+}
+function markSense(i,known){
+ var ss=S.session,w=ss&&ss.queue&&ss.queue[ss.idx];if(!w||ss.type==='spell'||!ss.ans||!ss.ans[wAnsKey(ss.mode,w)])return;
+ var r=commonSenses(w)[i];if(!r||!r.t||r.t==='待补充释义')return;
+ var key=UPG.key(w.w,r.p,r.t),now=ts(),sid=ss.skillId||skillId(),id='sense-self:'+sid+':'+key,events=Object.assign(Object.create(null),S.skillEvents||{}),prev=events[id];
+ if(prev&&prev.ok===!!known&&!prev.deleted)return;
+ var e=skillEvent(key,'senseSelf',!!known,now);if(prev)e.updated=Math.max(now,prev.updated+1);events[id]=e;
+ var next=Object.assign({},S,{skillEvents:events,session:Object.assign({},ss,{skillId:sid})});
+ try{localStorage.setItem(LS,JSON.stringify(next));S=next;renderNumberedMeanings(S.session.queue[S.session.idx]);}catch(err){toast('义项标记未保存，请重试');}
+}
+function weakSenseWords(ix,now){var out=Object.create(null);['senseSelf','senseContext'].forEach(function(mode){Object.keys(ix[mode]||{}).forEach(function(k){var r=ix[mode][k],word=k.split('|')[0];if(!r.streak)out[word]=Math.max(out[word]||0,mode==='senseContext'?1:.7);else if(r.due<=now)out[word]=Math.max(out[word]||0,.25);});});return out;}
+function quizNextIndex(ss){if(ss.idx+1<ss.queue.length)return ss.idx+1;return ss.queue.findIndex(function(w){return !(ss.ans&&ss.ans[wAnsKey(ss.mode,w)]);});}
+function renderQuizCarousel(ss,w){
+ var stage=document.getElementById('quizCarousel'),track=document.getElementById('quizTrack'),posEl=document.getElementById('quizPos');if(!stage||!track)return;
+ var spell=ss.type==='spell';stage.classList.toggle('spell-mode',spell);track.style.transition='none';track.style.transform='translate3d(0,0,0)';
+ if(posEl){posEl.textContent=spell?'':wordPosLabels(w);posEl.hidden=spell||!posEl.textContent;}
+ function side(id,index){var el=document.getElementById(id),item=ss.queue[index];if(!el)return;el.hidden=spell||!item;if(item&&!spell)el.innerHTML='<div class="peek-caption">'+(id==='quizPrevPeek'?'上一词':'下一词')+'</div><div class="peek-pos">'+esc(wordPosLabels(item))+'</div><div class="peek-word">'+esc(item.w)+'</div>';}
+ side('quizPrevPeek',ss.idx-1);var ni=quizNextIndex(ss);side('quizNextPeek',ni===ss.idx?-1:ni);
+}
+
 function showQuiz(){
   bindQuizSwipe();
   var ss=S.session;
@@ -1143,6 +1181,7 @@ function showQuiz(){
   S.current=w; preloadAudio(w);
   if(ss.queue[ss.idx+1]) preloadAudio(ss.queue[ss.idx+1]);
   var isSpell=ss.type==='spell';
+  renderQuizCarousel(ss,w);
   var audioRow=document.getElementById('quizSpeakRow');if(audioRow)audioRow.style.display=isSpell?'none':'inline-flex';
   if(!isSpell)autoSpeak(w);
   document.getElementById('quizTag').textContent=ss.type==='wrong'?'强化复习':phaseLabel();  var total=ss.mode==='final'?ss.mainWords.length:ss.queue.length;
@@ -1397,11 +1436,7 @@ function renderReveal(w, known){
   try{renderRevealDetails(w,known);}catch(e){var mean=(Array.isArray(w.m)?w.m:[]).filter(Boolean).map(function(x){return esc(x.t||'');}).join('；');document.getElementById('answerMean').innerHTML=esc(w.w)+'<br>'+(mean||'释义暂不可用');['answerPhrases','answerColloc','answerEx','answerFreq','quizExtra','quizSkills'].forEach(function(id){var el=document.getElementById(id);if(el){el.textContent='';el.style.display='none';}});document.getElementById('answerReveal').style.display='block';document.getElementById('quizActions').style.display='none';document.getElementById('revealActions').style.display='flex';document.getElementById('changeActions').style.display='none';document.getElementById('undoBtn').style.display='inline-flex';document.getElementById('quizTip').textContent='答案已保存；部分扩展解析暂不可用，可继续下一题。';}
 }
 function renderRevealDetails(w, known){
-  var mean=(w.m||[]).map(function(x){ return (x.p?'<span class="pos">'+esc(x.p)+'.</span>':'')+esc(x.t); }).join('；');
-  var og=otherBookGloss(w);
-  document.getElementById('answerMean').innerHTML='<span class="pos" style="font-family:Times New Roman,serif">'+esc(w.w)+' '+esc(w.ipa||'')+'</span><br>'+(mean||'—')
-    +(og?'<br><span class="zh-book">'+esc(og)+'</span>':'')
-    +(w.zb?'<br><span class="zh-book">书中义：'+esc(w.zb)+'</span>':'');
+  renderNumberedMeanings(w);
   var extras=document.getElementById('quizExtra'),extraHTML=examInfo(w),skills=document.getElementById('quizSkills');
   if(extras){extras.open=false;extras.style.display=extraHTML?'block':'none';document.getElementById('quizExtraBody').innerHTML=extraHTML;}
   if(skills){skills.open=false;var showSkills=S.session&&S.session.mode==='main';skills.style.display=showSkills?'block':'none';document.getElementById('quizSkillsBody').innerHTML=showSkills?skillSummary(w):'';}
@@ -1470,48 +1505,34 @@ function jumpTo(i){
   i=parseInt(i,10);if(!Number.isInteger(i)||i<0||i>=ss.queue.length)return;
   var prev=ss.idx;ss.idx=i;if(!save()){ss.idx=prev;return;}showQuiz();
 }
-/* 左滑继续已答词，右滑回看本轮上一词；上下滚动保持原行为。 */
+/* One real card, English-only adjacent previews, follow-finger movement. */
 function bindQuizSwipe(){
-  var card=document.getElementById('quizCard');
-  if(!card||card.dataset.quizSwipeBound)return;
-  card.dataset.quizSwipeBound='1';
-  card.style.touchAction='pan-y pinch-zoom';
-  var start=null;
-  function activeQuiz(){
-    var view=document.getElementById('view-quiz'),ss=S.session;
-    if(!view||!view.classList.contains('active')||!ss||ss.type==='spell'||!Array.isArray(ss.queue))return null;
-    var w=ss.queue[ss.idx];
-    return w?ss:null;
-  }
-  card.addEventListener('touchstart',function(e){
-    start=null;
-    var ss=activeQuiz();
-    if(!ss||e.touches.length!==1||!e.target||typeof e.target.closest!=='function'||e.target.closest('button,a,input,textarea,select,summary,[contenteditable],[role="button"]'))return;
-    var t=e.touches[0];
-    start={id:t.identifier,x:t.clientX,y:t.clientY,session:ss,index:ss.idx,mode:ss.mode,round:ss.round};
-  },{passive:true});
-  card.addEventListener('touchcancel',function(){start=null;},{passive:true});
-  card.addEventListener('touchmove',function(e){
-    if(!start)return;
-    if(e.touches.length!==1){start=null;return;}
-    var t=e.touches[0],dx=Math.abs(t.clientX-start.x),dy=Math.abs(t.clientY-start.y);
-    if(t.identifier!==start.id||(dy>16&&dy>=dx))start=null;
-  },{passive:true});
-  card.addEventListener('touchend',function(e){
-    var p=start;start=null;
-    var ss=activeQuiz();
-    if(!p||!ss||ss!==p.session||ss.idx!==p.index||ss.mode!==p.mode||ss.round!==p.round||e.touches.length)return;
-    var t=Array.from(e.changedTouches).find(function(x){return x.identifier===p.id;});
-    if(!t)return;
-    var dx=p.x-t.clientX,dy=Math.abs(p.y-t.clientY);
-    if(Math.abs(dx)<65||Math.abs(dx)<1.5*dy||(window.getSelection&&String(window.getSelection())))return;
-    if(dx<0){
-      if(ss.idx>0)jumpTo(ss.idx-1);
-      return;
-    }
-    var w=ss.queue[ss.idx];
-    if(ss.ans&&ss.ans[wAnsKey(ss.mode,w)])nextWord();
-  },{passive:true});
+ var stage=document.getElementById('quizCarousel'),track=document.getElementById('quizTrack'),card=document.getElementById('quizCard');
+ if(!stage||!track||!card||stage.dataset.bound)return;stage.dataset.bound='1';
+ var drag=null,busy=false,reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ function active(){var view=document.getElementById('view-quiz'),ss=S.session;return view&&view.classList.contains('active')&&ss&&ss.type!=='spell'&&ss.queue&&ss.queue[ss.idx]?ss:null;}
+ function valid(p,ss){return p&&ss&&ss===p.ss&&ss.idx===p.idx&&ss.mode===p.mode&&ss.round===p.round;}
+ function allowed(ss,dir){return dir<0?ss.idx>0:!!(ss.ans&&ss.ans[wAnsKey(ss.mode,ss.queue[ss.idx])]);}
+ function offset(x,animate){track.style.transition=animate&&!reduced?'transform 210ms cubic-bezier(.22,.75,.25,1)':'none';track.style.transform='translate3d('+x+'px,0,0)';}
+ function reset(){drag=null;offset(0,true);}
+ stage.addEventListener('pointerdown',function(e){
+   var ss=active();if(busy||drag||!ss||!e.isPrimary||e.button!==0||!e.target.closest||e.target.closest('button,a,input,textarea,select,summary,[contenteditable],[role="button"]'))return;
+   drag={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,axis:'',ss:ss,idx:ss.idx,mode:ss.mode,round:ss.round};
+ });
+ stage.addEventListener('pointermove',function(e){
+   var p=drag,ss=active();if(!p||p.id!==e.pointerId)return;if(!valid(p,ss)){reset();return;}
+   var dx=e.clientX-p.x,dy=e.clientY-p.y;if(!p.axis&&Math.max(Math.abs(dx),Math.abs(dy))>9){p.axis=Math.abs(dx)>1.25*Math.abs(dy)?'x':'y';if(p.axis==='x'&&stage.setPointerCapture)try{stage.setPointerCapture(e.pointerId);}catch(ignore){}}
+   if(p.axis!=='x')return;p.dx=dx;var limit=card.offsetWidth+8;
+   offset(Math.sign(dx)*Math.min(Math.abs(dx)*(allowed(ss,dx<0?1:-1)?1:.22),limit),false);
+ });
+ stage.addEventListener('pointerup',function(e){
+   var p=drag,ss=active();if(!p||p.id!==e.pointerId)return;drag=null;
+   if(!valid(p,ss)||p.axis!=='x'||Math.abs(p.dx)<Math.max(48,Math.min(80,stage.clientWidth*.17))||(window.getSelection&&String(window.getSelection()))){offset(0,true);return;}
+   var dir=p.dx<0?1:-1;if(!allowed(ss,dir)){offset(0,true);return;}
+   busy=true;var distance=card.offsetWidth+8;offset(-dir*distance,true);
+   setTimeout(function(){try{if(valid(p,active())){if(dir<0)jumpTo(ss.idx-1);else nextWord();}}finally{offset(0,false);busy=false;}},reduced?0:210);
+ });
+ stage.addEventListener('pointercancel',reset);stage.addEventListener('lostpointercapture',function(){if(drag)reset();});
 }
 function nextWord(){
   var ss=S.session;if(!ss||!Array.isArray(ss.queue))return;
@@ -2601,7 +2622,7 @@ function normalizeSkills(src){
   if(!src||typeof src!=="object"||Array.isArray(src))return out;
   Object.keys(src).forEach(id=>{
     const e=src[id];
-    if(id.length>400||!e||typeof e.word!=="string"||!e.word||e.word.length>200||["read","listen","spell","dictation","context","recognition","passage"].indexOf(e.mode)<0||typeof e.ok!=="boolean"||!Number.isFinite(e.at)||e.at<0||!Number.isFinite(e.updated)||e.updated<e.at)return;
+    if(id.length>400||!e||typeof e.word!=="string"||!e.word||e.word.length>200||["read","listen","spell","dictation","context","recognition","passage","senseSelf","senseContext"].indexOf(e.mode)<0||typeof e.ok!=="boolean"||!Number.isFinite(e.at)||e.at<0||!Number.isFinite(e.updated)||e.updated<e.at)return;
     out[id]={word:e.word,mode:e.mode,ok:e.ok,at:e.at,updated:e.updated,deleted:e.deleted===true};
   });
   return out;
@@ -2616,7 +2637,7 @@ function mergeSkills(x,y){
 // Retain old events for backup/audit, but exclude identifiable within-batch drills from ability evidence.
 function isAbilityEvidence(id,e){return !!e&&!e.deleted&&!/^quiz:[^:]+:(?:retest|final):/.test(id);}
 function buildSkills(events){
-  const out={read:Object.create(null),listen:Object.create(null),spell:Object.create(null),dictation:Object.create(null),context:Object.create(null),recognition:Object.create(null),passage:Object.create(null)};
+  const out={read:Object.create(null),listen:Object.create(null),spell:Object.create(null),dictation:Object.create(null),context:Object.create(null),recognition:Object.create(null),passage:Object.create(null),senseSelf:Object.create(null),senseContext:Object.create(null)};
   const minute=60000,day=86400000,intervals=[1,3,7,14,30,60,120];
   Object.entries(normalizeSkills(events)).filter(x=>isAbilityEvidence(x[0],x[1])).sort((a,b)=>a[1].at-b[1].at||a[0].localeCompare(b[0])).forEach(([id,e])=>{
     const x=out[e.mode][e.word]||(out[e.mode][e.word]={n:0,ok:0,misses:0,streak:0,stage:0,last:0,due:0,interval:0});
@@ -3256,7 +3277,7 @@ window.App={
   go:go, setLevel:setLevel, startQuiz:startQuiz, resumeQuiz:resumeQuiz, restartQuiz:restartQuiz,
   startCollege:startCollege, setBook:setBook, setWrongBook:setWrongBook,
   startPlacement:startPlacement, speak:speak, toggleAccent:toggleAccent, toggleAutoSpeak:toggleAutoSpeak, placeAnswer:placeAnswer, answer:answer, checkSpell:checkSpell,
-  nextWord:nextWord, undo:undo, markTooEasy:markTooEasy, undoTooEasy:undoTooEasy,
+  nextWord:nextWord, undo:undo, markTooEasy:markTooEasy, undoTooEasy:undoTooEasy, markSense:markSense,
   setWrongRange:setWrongRange, setWrongBrowse:setWrongBrowse, browseMonthShift:browseMonthShift,
   reviewWrong:reviewWrong, reviewYesterday:reviewYesterday, jumpTo:jumpTo, setWrongSize:setWrongSize, goWrongNormal:goWrongNormal, toggleNote:toggleNote, finishOverview:finishOverview, finishQuiz:finishQuiz,
   nextBatch:nextBatch, speakWord:speakWord,
