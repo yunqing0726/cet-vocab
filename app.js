@@ -763,33 +763,42 @@ function importanceOf(w){
    做法：先筛出「预测你还不认识」的重点词（p<0.62 且不是最偏的），
    再按词频把候选分层，每层按 score 取若干个 —— 这样既盯着你不会的，
    又不会每次都只拿同一段相邻词，整批覆盖不同频段。 */
+function recognitionEvidence(ix,key,type,now){
+ if(window.CET_V68_MODEL&&window.CET_V68_MODEL.reviewEvidence)return window.CET_V68_MODEL.reviewEvidence(ix,key,type,now);
+ var r=type==='spell'?ix.spell[key]:(ix.recognition[key]||ix.read[key]);
+ return {due:!!(r&&r.due<=now),record:r||null,p:r&&r.n?(r.ok+1)/(r.n+2):null,overdue:0};
+}
+function activeLevelWord(w){return S.level==='both'||String(w.l)===String(S.level)||!!(w.exam&&w.exam.levels&&w.exam.levels.includes(Number(S.level)));}
+
 function pickAdaptive(type, size){
   size=size||20;
-  var dueWords=wrongUrgency(wrongDue()), pool=trainedPool().slice(), keys=new Set(pool.map(wordKey));
+  var dueWords=type==='spell'?[]:wrongUrgency(wrongDue()), pool=trainedPool().slice(), keys=new Set(pool.map(wordKey));
   dueWords.forEach(function(w){if(!keys.has(wordKey(w))){pool.push(w);keys.add(wordKey(w));}});
   var now=ts(), ix=skillIndex(), theta=S.theta||0, weak=weakSenseWords(ix,now), senseDue=dueSenseWords(ix,now);
-  ALL.forEach(function(w){if((w.examOnly||weak[w.w.toLowerCase()])&&!S.tooEasy[w.w]&&(S.level==='both'||String(w.l)===String(S.level)||(w.exam&&w.exam.levels.includes(Number(S.level))))&&!keys.has(wordKey(w))){pool.push(w);keys.add(wordKey(w));}});
+  ALL.forEach(function(w){var e=recognitionEvidence(ix,wordKey(w),type,now);if((e.due||(type!=='spell'&&(w.examOnly||weak[w.w.toLowerCase()])))&&!S.tooEasy[w.w]&&!S.tooEasy[wordKey(w)]&&activeLevelWord(w)&&!keys.has(wordKey(w))&&(type!=='spell'||hearingGloss(w))){pool.push(w);keys.add(wordKey(w));}});
+  if(type==='spell')pool=pool.filter(function(w){return hearingGloss(w);});
   if(!pool.length)return [];
   var seen=S.adaptiveSeen||{};
   var scored=pool.map(function(w){
     var p=calibratedPrediction(w,theta);
     var imp=examPriority(w,importanceOf(w));
-    var evidence=ix.recognition[wordKey(w)]||ix.read[wordKey(w)];
-    if(evidence&&evidence.n)p=.35*p+.65*(evidence.ok+1)/(evidence.n+2);
-    if(weak[w.w.toLowerCase()])p*=1-.45*weak[w.w.toLowerCase()];
+    var evidence=recognitionEvidence(ix,wordKey(w),type,now);
+    if(evidence.p!==null)p=.35*p+.65*evidence.p;
+    if(type!=='spell'&&weak[w.w.toLowerCase()])p*=1-.45*weak[w.w.toLowerCase()];
     // 重点 × 预测不会；同时给「刚好卡在 30% 认识率」的词一点加成（最有学习价值）
     var s=imp*(1-p);
     s+=0.35*Math.exp(-Math.pow((p-0.30)/0.25,2));
     // Recent recall is downweighted; due/old known words regain weight.
-    var lb=S.learned&&S.learned[wordKey(w)], r=ix.recognition[wordKey(w)]||ix.read[wordKey(w)];
-    s*=Math.max(reviewWeight(lb,r,now),senseDue.has(w.w.toLowerCase())?.9:0);
-    if(weak[w.w.toLowerCase()])s*=1+weak[w.w.toLowerCase()];
+    var lb=type==='spell'?null:S.learned&&S.learned[wordKey(w)], r=evidence.record;
+    s*=Math.max(reviewWeight(lb,r,now),type!=='spell'&&senseDue.has(w.w.toLowerCase())?.9:0);
+    if(type!=='spell'&&weak[w.w.toLowerCase()])s*=1+weak[w.w.toLowerCase()];
+    if(evidence.due)s*=1+Math.min(.5,evidence.overdue/14);
     if(seen[w.w]&&now-seen[w.w]<86400000)s*=0.75;
     return {w:w, s:s, p:p, imp:imp, f:(w.f||99999)};
   });
   // 到期错题优先（FSRS）
   var dueSet=new Set(dueWords.map(wordKey));
-  pool.forEach(function(w){var k=wordKey(w),r=ix.recognition[k]||ix.read[k];if((r&&r.due<=now)||senseDue.has(w.w.toLowerCase()))dueSet.add(k);});
+  pool.forEach(function(w){var k=wordKey(w),e=recognitionEvidence(ix,k,type,now);if(e.due||(type!=='spell'&&senseDue.has(w.w.toLowerCase())))dueSet.add(k);});
   var quota=reviewQuota(dueSet.size,size);
   var dueList=scored.filter(function(x){return dueSet.has(wordKey(x.w));})
                     .sort(function(a,b){return b.s-a.s;}).slice(0,quota);
@@ -799,7 +808,7 @@ function pickAdaptive(type, size){
   var cand=scored.filter(function(x){return !used.has(wordKey(x.w));}).sort(function(a,b){return b.s-a.s||a.f-b.f;});
   var need=Math.max(0,size-picked.length),explore=Math.min(2,Math.floor(need*.15));
   cand.slice(0,Math.max(0,need-explore)).forEach(function(x){picked.push(x.w);used.add(wordKey(x.w));});
-  cand.filter(function(x){return !used.has(wordKey(x.w))&&!ix.read[wordKey(x.w)]&&!ix.recognition[wordKey(x.w)];}).slice(0,explore).forEach(function(x){picked.push(x.w);used.add(wordKey(x.w));});
+  cand.filter(function(x){return !used.has(wordKey(x.w))&&(type==='spell'?!ix.spell[wordKey(x.w)]:!ix.read[wordKey(x.w)]&&!ix.recognition[wordKey(x.w)]);}).slice(0,explore).forEach(function(x){picked.push(x.w);used.add(wordKey(x.w));});
   cand.forEach(function(x){if(picked.length<size&&!used.has(wordKey(x.w))){picked.push(x.w);used.add(wordKey(x.w));}});
   // 记录已见（永久保留，不再按 7 天清理；做题记录是学习的资产）
   S.adaptiveSeen=S.adaptiveSeen||{};
@@ -1092,7 +1101,7 @@ function startQuiz(type, opts){
     if(!queue.length){ toast('没有可背的单词'); go('college'); return; }
   }else{
     // 认识测验走自适应选题；拼写测验沿用顺序取词
-    queue=(type==='normal') ? pickAdaptive(type, 20) : pickBatch(type, 20);
+    queue=(type==='normal'||type==='spell') ? pickAdaptive(type, 20) : pickBatch(type, 20);
   }
   if(!queue.length){ toast('没有可测验的单词'); return; }
   S.session={ type:type, mode:'main', queue:queue, idx:0, correct:0,
@@ -1704,7 +1713,7 @@ function wrongUrgency(list){
   return list.slice().sort(function(a,b){
     var x=S.wrong[wordKey(a)], y=S.wrong[wordKey(b)];
     if(!x||!y) return 0;
-    var da=(now-wrongStamp(x))/86400000, db=(now-wrongStamp(y))/86400000;
+    var da=(now-(x.last||x.first||0))/86400000, db=(now-(y.last||y.first||0))/86400000;
     var ia=wrongInterval(x), ib=wrongInterval(y);
     return (db-ib)-(da-ia) || ((y.n||0)-(x.n||0));
   });
@@ -2655,7 +2664,7 @@ function buildSkills(events){
 
 function skillScore(rec,now){
   if(!rec||!rec.n)return null;
-  if(rec.fsrs6&&window.CET_MEMORY_EVAL&&rec.stability>=.001)return Math.round(100*window.CET_MEMORY_EVAL.retrieval(rec.stability,Math.max(0,now-rec.last)/86400000));
+  if(rec.fsrs6&&window.CET_MEMORY_EVAL&&rec.stability>=.001){var p=window.CET_MEMORY_EVAL.retrieval(rec.stability,Math.max(0,now-rec.last)/86400000);return Math.round(100*(rec.streak===0?Math.min(.45,(rec.ok+1)/(rec.n+2)):.55*(rec.ok+1)/(rec.n+2)+.45*p));}
   const evidence=.7*(rec.ok+1)/(rec.n+2)+.3*Math.min(1,rec.streak/3);
   const days=Math.max(0,now-rec.last)/86400000;
   const stability=Math.max(1,rec.interval/86400000);
@@ -2716,7 +2725,7 @@ function skillSummary(w){
   var k=wordKey(w),idx=skillIndex(),now=ts();
   return '<div class="skill-mini"><div class="phrase-title">分项掌握指数 · 仅基于实际作答</div>'+[['read','认识自评'],['recognition','客观辨义'],['listen','听音辨义'],['spell','看义拼写'],['dictation','听音拼写'],['context','语境理解']].map(function(m){
     var r=idx[m[0]][k],score=skillScore(r,now);return '<div class="skill-line"><span>'+m[1]+'</span><span class="skill-track"><i style="width:'+ (score===null?0:score)+'%"></i></span><b>'+ (score===null?'未测':score+'%')+'</b></div>'+(r?'<small class="skill-evidence">'+r.ok+'/'+r.n+' 次答对 · '+(r.due<=now?'已到期':'未到期')+'</small>':'');
-  }).join('')+'<small>旧版综合记录不倒推分项成绩。FSRS-6 分项为当前估计可提取概率，旧版为掌握指数；语境仅用实际专项作答，不是考试分数。</small></div>';
+  }).join('')+'<small>旧版综合记录不倒推分项成绩。FSRS-6 分项结合真实正确率与记忆概率，最近失败时保守降权；旧版为原掌握指数；语境仅用实际专项作答，不是考试分数。</small></div>';
 }
 function stopHearing(){
   hearingToken++;
@@ -2742,9 +2751,22 @@ function renderUpgradeHome(){
   el.innerHTML='<div class="daily-heading"><div><small>今日学习</small><h2>先复习，再学新词</h2></div><span>'+esc(today())+'</span></div><div class="daily-metrics"><div><b>'+Number(d.total||0)+'</b><span>词汇作答</span></div><div><b>'+wrongDue().length+'</b><span>到期错词</span></div><div><b>'+c.due+'</b><span>听力到期</span></div></div><button class="btn btn-primary wide" onclick="App.startToday()">'+(S.session&&S.session.queue&&S.session.queue.length?'继续当前测验':c.due?'开始听力复习':wrongDue().length?'复习到期错词':'按薄弱项开始训练')+'</button><p class="daily-note">今日听力 '+audioToday+' 次 · 真题与主题词 '+examTrainingPool().length+' 个</p>';
   var x=document.getElementById('listenMenuStat');if(x)x.textContent=c.due?c.due+' 个到期':'听音辨义 · 听写';
 }
+function dailyDuePlan(ix,now){
+ var stats=Object.create(null),lists=Object.create(null),pool=ALL.filter(function(w){return activeLevelWord(w)&&!S.tooEasy[w.w]&&!S.tooEasy[wordKey(w)]&&hearingGloss(w);});
+ function add(mode,item,r){if(!r||r.due>now)return;if(!stats[mode]){stats[mode]={n:0,oldest:Infinity};lists[mode]=[];}stats[mode].n++;stats[mode].oldest=Math.min(stats[mode].oldest,r.due);lists[mode].push({item:item,due:r.due});}
+ pool.forEach(function(w){var k=wordKey(w);['read','recognition','spell','listen','dictation'].forEach(function(mode){add(mode,w,ix[mode]&&ix[mode][k]);});});
+ var map=wordMap();contextBank.forEach(function(item){var w=map[item[0]];if(w&&activeLevelWord(w)&&!S.tooEasy[w.w])add('senseContext',item,ix.senseContext[contextSenseKey(item)]);});
+ Object.keys(lists).forEach(function(mode){lists[mode].sort(function(a,b){return a.due-b.due;});});
+ var mode=window.CET_V68_MODEL&&window.CET_V68_MODEL.dueRoute(stats);return {mode:mode,lists:lists,stats:stats};
+}
+
 function startToday(){
   if(S.session&&S.session.queue&&S.session.queue.length){resumeQuiz();return;}
-  var c=hearingCounts();if(c.due){var idx=skillIndex(),now=ts(),has=hearingPool().some(function(w){var r=idx.listen[wordKey(w)];return r&&r.due<=now;});startHearing(has?'listen':'dictation',false);return;}
+  var plan=dailyDuePlan(skillIndex(),ts()),mode=plan.mode;
+  if(mode==='listen'||mode==='dictation'){startHearing(mode,false);return;}
+  if(mode==='recognition'){openObjective('recognition');return;}
+  if(mode==='senseContext'){openObjective('context');return;}
+  if(mode==='read'||mode==='spell'){startQuiz(mode==='spell'?'spell':'normal',{queue:plan.lists[mode].slice(0,20).map(function(x){return x.item;})});return;}
   var due=wrongUrgency(wrongDue()).slice(0,20);if(due.length){startQuiz('wrong',{queue:due});return;}
   var w=weeklyEvidence(S.skillEvents,ts()),weak=weakEvidence(w.all,5);if(!weak){openObjective('recognition');return;}if(weak==='listen'||weak==='dictation'){startHearing(weak,false);return;}if(weak==='context'||weak==='recognition'){openObjective(weak);return;}if(weak==='spell'){startQuiz('spell');return;}if(weak==='passage'){go('reading');return;}startQuiz('normal');
 }
@@ -3119,11 +3141,12 @@ function recordObjective(word,mode,ok,id,sense){
 }
 function openObjective(mode,word){
  if(mode!=='recognition'&&mode!=='context')return;go('objective');
- var pool=mode==='context'?contextBank.filter(function(x){return !word||x[0]===word;}):hearingPool().filter(function(w){return hearingGloss(w);});
- var ix=skillIndex(),idx=mode==='context'?ix.senseContext:ix[mode],now=ts(),weak=weakSenseWords(ix,now),map=wordMap();
- function score(item){var w=mode==='context'?map[item[0]]:item,k=mode==='context'?contextSenseKey(item):wordKey(item),r=idx[k],name=mode==='context'?item[0]:item.w.toLowerCase(),priority=w?examPriority(w,importanceOf(w)):.25;return (r&&r.due<=now?5:!r?3:0)+priority+(weak[name]||0)+(r&&!r.streak?1:0);}
+ var map=wordMap(),pool=mode==='context'?contextBank.filter(function(x){var w=map[x[0]];return word?x[0]===word:!!(w&&activeLevelWord(w)&&!S.tooEasy[w.w]);}):hearingPool().filter(function(w){return hearingGloss(w)&&!S.tooEasy[w.w]&&!S.tooEasy[wordKey(w)];});
+ var ix=skillIndex(),idx=mode==='context'?ix.senseContext:ix[mode],now=ts(),weak=weakSenseWords(ix,now);
+ function score(item){var w=mode==='context'?map[item[0]]:item,k=mode==='context'?contextSenseKey(item):wordKey(item),r=idx[k],name=mode==='context'?item[0]:item.w.toLowerCase(),priority=w?examPriority(w,importanceOf(w)):.25;return (r&&r.due<=now?8+Math.min(2,(now-r.due)/86400000/7):!r?3:0)+priority+(weak[name]||0)+(r&&!r.streak?1:0);}
  pool.sort(function(a,b){return score(b)-score(a);});
- objective={mode:mode,queue:pool.slice(0,10),i:0,answered:0,ok:0,locked:false};showObjective();
+ var queue=mode==='context'&&!word&&window.CET_V68_MODEL?window.CET_V68_MODEL.diverseQueue(pool.map(function(item){return {word:item[0],item:item};}),10,2):pool.slice(0,10);
+ objective={mode:mode,queue:queue,i:0,answered:0,ok:0,locked:false};showObjective();
 }
 function showObjective(){
  var s=objective,el=document.getElementById('objectiveBody');if(!s||!el)return;

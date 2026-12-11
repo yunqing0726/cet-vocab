@@ -1,0 +1,11 @@
+'use strict';
+const assert=require('node:assert/strict'),U=require('../v68_model.js');
+const D=86400000,now=10*D;
+const due={n:4,ok:2,streak:0,due:now-D,last:now-2*D,fsrs6:true,stability:1};
+const fresh={n:4,ok:4,streak:4,due:now+D,last:now-1000,fsrs6:true,stability:10};
+const ix={read:{retain:due},recognition:{retain:fresh},spell:{retain:fresh}};
+const r=U.reviewEvidence(ix,'retain','normal',now);assert.equal(r.due,true);assert.equal(r.record,due);assert.ok(r.p<=.45);assert.equal(U.reviewEvidence(ix,'retain','spell',now).due,false);assert.equal(U.reviewEvidence(ix,'unknown','normal',now).p,null);
+const rows=Array.from({length:10},(_,i)=>({word:i<5?'same':'w'+i,item:i}));let q=U.diverseQueue(rows,6,2);assert.equal(q.length,6);assert.equal(q.filter(i=>i<5).length,2);assert.equal(U.diverseQueue(rows.slice(0,3),3).length,3);
+assert.equal(U.dueRoute({read:{n:2,oldest:4},senseContext:{n:1,oldest:2}}),'senseContext');assert.equal(U.dueRoute({}),null);
+assert.equal(U.dueRoute({read:{n:2,oldest:4},recognition:{n:3,oldest:4}}),'recognition');
+console.log('V68.2 overdue evidence, mode isolation, diversity and daily routing tests passed');

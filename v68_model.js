@@ -42,5 +42,32 @@ function replay(events,now=Date.now(),difficulty){if(!F)throw Error('FSRS core u
 function prior(word,level,data){let k=String(word||'').toLowerCase();if(!data||!data.levels||['question','passage','section','answer','sheet','direction','letter','choice','minute','blank'].includes(k))return 0;
  let max=0;for(const lv of String(level)==='both'?['4','6']:[String(level)]){const t=data.levels[lv],r=t&&Object.prototype.hasOwnProperty.call(t,k)&&t[k];if(!r)continue;const d=lv==='4'?31:35;max=Math.max(max,.12*Math.min(1,Math.log1p(r[0])/Math.log(101))+.12*Math.min(1,r[1]/d));}return max;}
 function referenceRows(word,level,data){const k=String(word||'').toLowerCase();return (String(level)==='both'?['4','6']:[String(level)]).map(lv=>{const t=data&&data.levels&&data.levels[lv],r=t&&Object.prototype.hasOwnProperty.call(t,k)&&t[k];return r?{level:lv,tf:r[0],df:r[1]}:null;}).filter(Boolean);}
-return {clean,stats,partition,hlrP,fitMemory,fitIRT,replay,prior,referenceRows,sig};
+
+// The two recognition streams are distinct; neither can suppress an overdue other stream.
+function reviewEvidence(ix,key,type,now){
+ const read=ix.read&&ix.read[key],rec=ix.recognition&&ix.recognition[key],spell=ix.spell&&ix.spell[key];
+ const list=(type==='spell'?[spell]:[read,rec]).filter(x=>x&&x.n>0);
+ const due=list.filter(r=>r.due<=now).sort((a,b)=>a.due-b.due);
+ const last=list.slice().sort((a,b)=>b.last-a.last)[0]||null;
+ let p=null;
+ if(list.length){const estimates=list.map(r=>{
+  const empirical=(r.ok+1)/(r.n+2);
+  // A lapse is not mastery. Preserve observed evidence, even immediately after feedback.
+  const memory=r.fsrs6&&F&&Number.isFinite(r.stability)&&r.stability>=.001?F.retrieval(r.stability,Math.max(0,now-r.last)/DAY):empirical;
+  return r.streak===0?Math.min(.45,empirical):.55*empirical+.45*memory;
+ });p=Math.min(...estimates);}
+ return {due:due.length>0,record:due[0]||last,p,last,overdue:due.length?Math.max(0,(now-due[0].due)/DAY):0};
+}
+function diverseQueue(rows,limit,cap=2){
+ const out=[],counts=new Map(),chosen=new Set();
+ for(const row of rows){const k=row.word;if((counts.get(k)||0)>=cap)continue;out.push(row.item);chosen.add(row);counts.set(k,(counts.get(k)||0)+1);if(out.length>=limit)return out;}
+ for(const row of rows){if(!chosen.has(row))out.push(row.item);if(out.length>=limit)break;}
+ return out;
+}
+function dueRoute(counts){
+ const order=['listen','dictation','read','recognition','spell','senseContext'];
+ return order.filter(k=>counts[k]&&counts[k].n>0).sort((a,b)=>counts[a].oldest-counts[b].oldest||counts[b].n-counts[a].n||order.indexOf(a)-order.indexOf(b))[0]||null;
+}
+
+return {reviewEvidence,diverseQueue,dueRoute,clean,stats,partition,hlrP,fitMemory,fitIRT,replay,prior,referenceRows,sig};
 });
