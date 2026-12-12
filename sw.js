@@ -2,7 +2,7 @@
    缓存版本升级：改 CACHE 名称即可触发旧缓存清理
    注意：预缓存必须用 cache:'reload' 绕过浏览器 HTTP 缓存，
    否则 GitHub Pages 的 max-age 会让新版本装进旧文件。 */
-var CACHE = 'cet-vocab-v69-1-ielts-practice';
+var CACHE = 'cet-vocab-v75-foundation-a';
 var CORE = [
   './',
   './index.html',
@@ -16,6 +16,7 @@ var CORE = [
   './v68_questions.js',
   './v68_lex.js',
   './v68_model.js',
+  './v75_core.js',
   './ielts_items.js',
   './ielts_core.js',
   './data.js',
@@ -28,7 +29,7 @@ var CORE = [
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png'
-];
+].concat(["./data.js?v=20261208c","./book_data.js?v=20261210quizlog","./trans_data.js?v=20261210a","./essay_data.js?v=20261208c","./exam_audit.js?v=20261209audit","./exam_expansion.js?v=20261210ui","./vocab_upgrade.js?v=20261211v64b","./frequency_data.js?v=20261212v75a","./memory_eval.js?v=20261211v65","./reference_frequency.js?v=20261211v68","./v68_questions.js?v=20261212v75a","./v68_lex.js?v=20261212v75a","./v68_model.js?v=20261212v75a","./ielts_items.js?v=20261211v691","./ielts_core.js?v=20261211v691","./v75_core.js?v=20261212v75a","./app.js?v=20261212v75a"]);
 
 self.addEventListener('install', function(e){
   e.waitUntil(
@@ -67,8 +68,8 @@ self.addEventListener('fetch', function(e){
   }
   // 归一化：去掉版本查询参数，让 ?v=... 能命中不带参数的缓存
   var clean = new URL(url.href);
-  var hasVersion = clean.search.indexOf('v=') >= 0;
-  clean.search = '';
+  var hasVersion = url.searchParams.has('v');
+  if(!hasVersion)clean.search = '';
   var cleanReq = new Request(clean.href, { method:'GET' });
 
   function putCache(res){
@@ -86,9 +87,7 @@ self.addEventListener('fetch', function(e){
        否则 GitHub Pages 的 max-age=600 会让 bump 后的 ?v= 依然拿到旧文件 */
     e.respondWith(
       fetch(new Request(req, { cache:'reload' })).then(putCache).catch(function(){
-        return caches.match(cleanReq).then(function(r){
-          return r || (req.mode==='navigate' ? caches.match('./index.html') : undefined);
-        });
+        return caches.open(CACHE).then(function(c){return c.match(cleanReq).then(function(r){return r||(req.mode==='navigate'?c.match('./index.html'):new Response('Offline resource unavailable',{status:503}));});});
       })
     );
     return;

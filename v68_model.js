@@ -12,20 +12,20 @@ function clean(events,now){const groups=new Map();
  return [...groups.values()].filter(g=>!g.conflict).map(g=>g.e).sort((a,b)=>a.at-b.at||a.mode.localeCompare(b.mode)||a.word.localeCompare(b.word));
 }
 function stats(rows,pred){let loss=0,brier=0,n=0;for(const r of rows){const y=+r.ok,p=clamp(pred(r),1e-6,1-1e-6);if(!Number.isFinite(p))throw Error('Nonfinite probability');loss-=y*Math.log(p)+(1-y)*Math.log(1-p);brier+=(p-y)**2;n++;}return {n,loss:n?loss/n:null,brier:n?brier/n:null};}
-function partition(rows){if(rows.length<140)return null;let cut=rows[Math.floor(rows.length*.7)].at;let train=rows.filter(r=>r.at<cut).slice(-3000),test=rows.filter(r=>r.at>=cut).slice(-1000);const enough=a=>a.some(r=>r.ok)&&a.some(r=>!r.ok);if(train.length<100||test.length<40||new Set(train.map(r=>r.word)).size<20||new Set(test.map(r=>r.word)).size<10||!enough(train)||!enough(test))return null;return {train,test};}
+function partition(rows){if(rows.length<200)return null;const cut1=rows[Math.floor(rows.length*.6)].at,cut2=rows[Math.floor(rows.length*.8)].at;let train=rows.filter(r=>r.at<cut1).slice(-3000),validation=rows.filter(r=>r.at>=cut1&&r.at<cut2).slice(-1000),test=rows.filter(r=>r.at>=cut2).slice(-1000);const enough=(a,n,k)=>a.length>=n&&new Set(a.map(r=>r.word)).size>=k&&a.some(r=>r.ok)&&a.some(r=>!r.ok);if(!enough(train,100,20)||!enough(validation,40,10)||!enough(test,40,10))return null;return {train,validation,test};}
 function hlrP(r,w){const h=clamp(2**(w[0]+w[1]*Math.log2(1+r.good)+w[2]*Math.log2(1+r.bad)),.01,36500);return 2**(-r.elapsed/h);}
 function scaledRetrieval(r,scale){return F.retrieval(clamp(r.stability*scale,.001,36500),r.elapsed);}
-function fitMemory(rows){const part=partition(rows);if(!part)return {scale:1,ready:false,n:rows.length};const {train,test}=part;let best={loss:Infinity,w:null};
+function fitMemory(rows){const part=partition(rows);if(!part)return {scale:1,ready:false,n:rows.length};const {train,validation,test}=part;let best={loss:Infinity,w:null};
  for(const a of [-1,0,1,2,3,4])for(const b of [.25,.75,1.25,1.75])for(const c of [-1.5,-.75,-.25]){const w=[a,b,c],loss=stats(train,r=>hlrP(r,w)).loss+.001*(a*a+b*b+c*c);if(loss<best.loss)best={loss,w};}
  let candidate=1,loss=Infinity;for(const sc of [.5,.75,1,1.25,1.5,2]){const z=stats(train,r=>scaledRetrieval(r,sc)).loss+.004*Math.log(sc)**2;if(z<loss){loss=z;candidate=sc;}}
- const baseline=stats(test,r=>F.retrieval(r.stability,r.elapsed)),scaled=stats(test,r=>scaledRetrieval(r,candidate)),old=stats(test,r=>r.oldP),hlr=stats(test,r=>hlrP(r,best.w));
+ const baseline=stats(validation,r=>F.retrieval(r.stability,r.elapsed)),scaled=stats(validation,r=>scaledRetrieval(r,candidate)),old=stats(validation,r=>r.oldP),hlr=stats(validation,r=>hlrP(r,best.w));
  const scale=scaled.loss+.005<baseline.loss&&scaled.brier<=baseline.brier?candidate:1;
- return {n:rows.length,ready:true,train:train.length,test:test.length,scale,candidate,baseline,scaled,hlr,old,weights:best.w};
+ return {n:rows.length,ready:true,train:train.length,validation:validation.length,test:test.length,scale,candidate,baseline,scaled,hlr,old,weights:best.w,final:{baseline:stats(test,r=>F.retrieval(r.stability,r.elapsed)),active:stats(test,r=>scaledRetrieval(r,scale)),hlr:stats(test,r=>hlrP(r,best.w)),old:stats(test,r=>r.oldP)}};
 }
-function fitIRT(rows){const part=partition(rows);if(!part)return {ready:false,n:rows.length};const {train,test}=part;let old=null,best=null;
+function fitIRT(rows){const part=partition(rows);if(!part)return {ready:false,n:rows.length};const {train,validation,test}=part;let old=null,best=null;
  // Estimate theta for fixed log-rank difficulty. Never treat repeat answers as item calibrations.
  for(const sc of [.3,.4,.55,.75,1,1.3])for(let k=0;k<=50;k++){const theta=-.5+k*.114,p=stats(train,r=>sig((theta-r.b)/sc)),loss=p.loss+.008*Math.log(sc/.55)**2;if(sc===.55&&(!old||loss<old.loss))old={theta,sc,loss};if(!best||loss<best.loss)best={theta,sc,loss};}
- const b=stats(test,r=>sig((old.theta-r.b)/old.sc)),c=stats(test,r=>sig((best.theta-r.b)/best.sc));return {ready:true,n:rows.length,train:train.length,test:test.length,accepted:c.loss+.005<b.loss&&c.brier<=b.brier,baseline:b,candidate:c,theta:best.theta,scale:best.sc};}
+ const b=stats(validation,r=>sig((old.theta-r.b)/old.sc)),c=stats(validation,r=>sig((best.theta-r.b)/best.sc)),accepted=c.loss+.005<b.loss&&c.brier<=b.brier,active=accepted?best:old;return {ready:true,n:rows.length,train:train.length,validation:validation.length,test:test.length,accepted,baseline:b,candidate:c,theta:best.theta,scale:best.sc,final:{baseline:stats(test,r=>sig((old.theta-r.b)/old.sc)),active:stats(test,r=>sig((active.theta-r.b)/active.sc))}};}
 function replay(events,now=Date.now(),difficulty){if(!F)throw Error('FSRS core unavailable');const states=Object.fromEntries(MODES.map(m=>[m,Object.create(null)])),samples=Object.fromEntries(MODES.map(m=>[m,[]])),irtRows=[],seen=new Set();
  const rows=clean(events,now);for(const e of rows){let x=states[e.mode][e.word],elapsed=0;
   if(x){elapsed=Math.floor((e.at-x.last)/DAY);if(elapsed>=1)samples[e.mode].push({word:e.word,at:e.at,ok:e.ok,elapsed,stability:x.memory.stability,good:x.good,bad:x.bad,oldP:F.oldScore(x.legacy,e.at)});}

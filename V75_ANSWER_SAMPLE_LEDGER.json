@@ -1,0 +1,160 @@
+[
+  {
+    "id": "2025-12-4-1",
+    "level": 4,
+    "sources": [
+      "https://cet4-6.xdf.cn/202512/15047649.html",
+      "https://english-exam.lazynote.cn/cet4/paper/2025-12-1/"
+    ],
+    "positions": [
+      {
+        "q": 26,
+        "letter": "C",
+        "surface": "chance",
+        "lemma": "chance",
+        "status": "two-public-sources-agree"
+      },
+      {
+        "q": 27,
+        "letter": "N",
+        "surface": "selection",
+        "lemma": "selection",
+        "status": "two-public-sources-agree"
+      },
+      {
+        "q": 28,
+        "letter": "D",
+        "surface": "confused",
+        "lemma": "confuse",
+        "status": "two-public-sources-agree"
+      },
+      {
+        "q": 29,
+        "letter": "H",
+        "surface": "invest",
+        "lemma": "invest",
+        "status": "two-public-sources-agree"
+      },
+      {
+        "q": 30,
+        "letter": "J",
+        "surface": "presented",
+        "lemma": "present",
+        "status": "two-public-sources-agree"
+      },
+      {
+        "q": 31,
+        "letter": "E",
+        "surface": "crucial",
+        "lemma": "crucial",
+        "status": "two-public-sources-agree"
+      },
+      {
+        "q": 32,
+        "letter": "I",
+        "surface": "matter",
+        "lemma": "matter",
+        "status": "two-public-sources-agree"
+      },
+      {
+        "q": 33,
+        "letter": "O",
+        "surface": "ultimately",
+        "lemma": "ultimately",
+        "status": "two-public-sources-agree"
+      },
+      {
+        "q": 34,
+        "letter": "G",
+        "surface": "enter",
+        "lemma": "enter",
+        "status": "two-public-sources-agree"
+      },
+      {
+        "q": 35,
+        "letter": "K",
+        "surface": "range",
+        "lemma": "range",
+        "status": "two-public-sources-agree"
+      }
+    ]
+  },
+  {
+    "id": "2025-12-6-1",
+    "level": 6,
+    "sources": [
+      "https://cet4-6.xdf.cn/202512/15047810.html",
+      "https://english-exam.lazynote.cn/cet6/paper/2025-12-1/"
+    ],
+    "positions": [
+      {
+        "q": 26,
+        "letter": "H",
+        "surface": "ever",
+        "lemma": "ever",
+        "status": "two-public-sources-agree"
+      },
+      {
+        "q": 27,
+        "letter": "J",
+        "surface": "mortality",
+        "lemma": "mortality",
+        "status": "two-public-sources-agree"
+      },
+      {
+        "q": 28,
+        "letter": "G",
+        "surface": "drop",
+        "lemma": "drop",
+        "status": "two-public-sources-agree"
+      },
+      {
+        "q": 29,
+        "letter": "C",
+        "surface": "chronic",
+        "lemma": "chronic",
+        "status": "two-public-sources-agree"
+      },
+      {
+        "q": 30,
+        "status": "conflict",
+        "note": "新东方 M refute；懒笔记 E concede；暂排除"
+      },
+      {
+        "q": 31,
+        "letter": "F",
+        "surface": "disregard",
+        "lemma": "disregard",
+        "status": "two-public-sources-agree"
+      },
+      {
+        "q": 32,
+        "letter": "D",
+        "surface": "cognitive",
+        "lemma": "cognitive",
+        "status": "two-public-sources-agree"
+      },
+      {
+        "q": 33,
+        "letter": "K",
+        "surface": "particularly",
+        "lemma": "particularly",
+        "status": "two-public-sources-agree"
+      },
+      {
+        "q": 34,
+        "letter": "L",
+        "surface": "patterns",
+        "lemma": "pattern",
+        "status": "two-public-sources-agree"
+      },
+      {
+        "q": 35,
+        "letter": "A",
+        "surface": "adolescents",
+        "lemma": "adolescent",
+        "status": "two-public-sources-agree"
+      }
+    ]
+  }
+]

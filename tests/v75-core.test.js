@@ -1,0 +1,8 @@
+'use strict';
+const A=require('node:assert/strict'),V=require('../v75_core.js'),M=require('../v68_model.js');
+const D=86400000,now=new Date(2026,11,12,12).getTime();
+A.equal(V.daysLeft('2026-12-12',now),0);A.equal(V.daysLeft('2026-02-30',now),null);A.equal(V.plan('2026-12-12',now,19,20).reviews,18);A.equal(V.plan('2026-12-12',now,19,20).exploration,0);A.equal(V.plan('2026-12-11',now,40,20).phase,'normal');A.equal(V.plan('',now,2,20).reviews,2);A.equal(V.plan('',now,40,20).reviews,19);
+A.equal(V.confusion({adapt:1},[['adapt','adopt']]).adopt,.12);A.equal(V.confusion({adapt:1},[['adapt','adopt']]).adapt,0);
+let rr=V.retention([{word:'x',mode:'read',at:0,ok:true},{word:'x',mode:'read',at:8*D,ok:false},{word:'x',mode:'listen',at:8*D,ok:true},{word:'x',mode:'read',at:39*D,ok:true}]);A.equal(rr.read['7–13'].n,1);A.equal(rr.read['7–13'].ok,0);A.equal(rr.read['30+'].ok,1);A.equal(rr.listen,undefined);
+let rows=Array.from({length:240},(_,i)=>({word:'w'+i%40,at:i*D,b:1+i%5,ok:i%5<3,elapsed:1+i%6,stability:2+i%4,good:i%6,bad:i%3,oldP:.6}));let part=M.partition(rows);A.ok(part.train.at(-1).at<part.validation[0].at&&part.validation.at(-1).at<part.test[0].at);let x=M.fitMemory(rows),y=M.fitIRT(rows);A.ok(x.ready&&y.ready&&x.final.active.n===48&&y.final.active.n===48);let changed=rows.map((r,i)=>i>=192?{...r,ok:!r.ok}:r);A.equal(M.fitMemory(changed).scale,x.scale);A.equal(M.fitIRT(changed).accepted,y.accepted);A.equal(M.fitIRT(changed).theta,y.theta);
+console.log('V75 three-way split, final-test independence, sprint, confusion and retention passed');
