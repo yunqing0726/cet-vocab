@@ -2793,9 +2793,9 @@ function hearingChoices(w){
   });
   return choices.length===4?shuffle(choices):[];
 }
-function startHearing(mode,onlyWrong){
+function startHearing(mode,onlyWrong,focus){
   if(mode!=='listen'&&mode!=='dictation')return;
-  var pool=hearingPool(),q=selectHearing(pool,skillIndex(),mode,ts(),10,onlyWrong,hearingPriority(pool));
+  var pool=focus?ALL.filter(function(w){return focus.has(w.w.toLowerCase());}):hearingPool(),q=selectHearing(pool,skillIndex(),mode,ts(),10,onlyWrong,hearingPriority(pool));
   if(!q.length){toast(onlyWrong?'该类型没有听力错词':'暂无到期或未测词');return;}
   if(mode==='listen')q=q.filter(function(w){return hearingChoices(w).length===4;});
   if(!q.length){toast('没有足够的不重复释义可组成辨义题');return;}
@@ -3473,8 +3473,12 @@ async function boot(){
   }
   updateAccentUI();
   updateAutoSpeakUI();
+  // Listening-page handoff: only actual native hearing answers create skill events.
+  var listeningFocus=null;
+  if(new URLSearchParams(location.search).get('listenWords')==='1'){try{var req=JSON.parse(sessionStorage.getItem('cet-listening-focus-v1')||'null');sessionStorage.removeItem('cet-listening-focus-v1');var u=new URL(location.href);u.searchParams.delete('listenWords');history.replaceState(null,'',u.href);if(req&&Array.isArray(req.words)&&['listen','dictation'].includes(req.mode)&&[4,6].includes(req.level)){var ws=req.words.slice(0,120).filter(function(w){return typeof w==='string'&&/^[a-z]{3,60}$/.test(w);});if(ws.length)listeningFocus={words:new Set(ws),mode:req.mode,level:req.level};}}catch(e){}}
   // 恢复未完成的测验（切页/刷新后不变）
-  if(S.session && S.session.queue && S.session.queue.length && S.session.type!=='placement'){
+  if(listeningFocus){go('listen');startHearing(listeningFocus.mode,false,listeningFocus.words);}
+  else if(S.session && S.session.queue && S.session.queue.length && S.session.type!=='placement'){
     go(S.session.mode==='overview'?'overview':'quiz');
     if(S.session.mode==='overview') renderOverview(); else showQuiz();
   }else if(S.placePool && S.placeIdx<S.placePool.length && !S.placementDone){
