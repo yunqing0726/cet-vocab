@@ -32,3 +32,6 @@ V74：考试日期影响正常自适应训练的到期配额和重点词权重�
 V69/V75：离线精确版本缓存键，避免错版本回退；未真机验证。其余完整原卷、全库核验、5500题目标、真实长期数据、移动端性能和IELTS扩展继续以实际成果为准。
 ## V75.0 可用集成版第二批
 {"objective":136,"prompts":20,"addedFill":20,"addedHeading":8,"addedPrompts":8,"track":{"academic":{"vocab":{"available":64,"n":0,"ok":0,"due":0},"reading":{"available":16,"n":0,"ok":0,"due":0},"listening":{"available":24,"n":0,"ok":0,"due":0}},"general":{"vocab":{"available":64,"n":0,"ok":0,"due":0},"reading":{"available":16,"n":0,"ok":0,"due":0},"listening":{"available":24,"n":0,"ok":0,"due":0}}}}。新增真实输入式填空（显式可接受答案、字数限制），短段标题选择，雅思本机写作草稿/口语复盘、计时及版本备份合并。旧题答案与ID保留，旧备份可读取。仅文字复盘，未实现麦克风录音、自动评分或整套模考。
+
+## V75.1 WeHUSTER 真题来源与 GitHub 算法调研（2026-12-12）
+已登记 WeHUSTER CET4/CET6/IELTS Academic 16—21 三个第三方原站真题目录，并在数据层区分第三方真题目录、官方样题、官方备考、真题主题解析、原创练习和待核验真题词汇。原卷只保留链接，不复制。新增 GitHub 算法调研文档，推荐先以 ts-fsrs 做影子调度对照，不立即替换 FSRS-6 默认生产逻辑。
