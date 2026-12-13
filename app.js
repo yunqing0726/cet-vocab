@@ -3404,16 +3404,18 @@ function importChatReview(kind){
 
 /* Multi-goal preparation. Settings are isolated from the existing learning ledger. */
 var PREP_KEY='cet-multi-prep-v1',prepEdit='',prepDraft=null;
-function prepRead(){try{var x=JSON.parse(localStorage.getItem(PREP_KEY)||'{}');return {minutes:Number.isInteger(x.minutes)&&x.minutes>=15&&x.minutes<=360?x.minutes:90,goals:Array.isArray(x.goals)?x.goals.filter(function(g){return g&&/^[a-z0-9-]{1,100}$/i.test(g.id)&&['cet4','cet6','college','ielts','free'].includes(g.kind)&&['active','paused','archived'].includes(g.status)&&[1,2,3].includes(g.priority)&&typeof g.date==='string'&&(!g.date||/^\d{4}-\d{2}-\d{2}$/.test(g.date))&&(g.kind!=='college'||(BOOK_NAME[g.book]&&Array.isArray(g.units)&&g.units.every(Number.isInteger)));}).slice(0,50):[]};}catch(e){return {minutes:90,goals:[]};}}
+function prepRead(){try{var x=JSON.parse(localStorage.getItem(PREP_KEY)||'{}');return {strategy:x.strategy==='adaptive'?'adaptive':'coverage',minutes:Number.isInteger(x.minutes)&&x.minutes>=15&&x.minutes<=360?x.minutes:90,goals:Array.isArray(x.goals)?x.goals.filter(function(g){return g&&/^[a-z0-9-]{1,100}$/i.test(g.id)&&['cet4','cet6','college','ielts','free'].includes(g.kind)&&['active','paused','archived'].includes(g.status)&&[1,2,3].includes(g.priority)&&typeof g.date==='string'&&(!g.date||/^\d{4}-\d{2}-\d{2}$/.test(g.date))&&(g.kind!=='college'||(BOOK_NAME[g.book]&&Array.isArray(g.units)&&g.units.every(Number.isInteger)));}).slice(0,50):[]};}catch(e){return {strategy:'coverage',minutes:90,goals:[]};}}
 function prepWrite(x){try{localStorage.setItem(PREP_KEY,JSON.stringify(x));return true;}catch(e){toast('备考设置保存失败，原学习记录不变');return false;}}
 function prepName(g){return g.kind==='cet4'?'英语四级':g.kind==='cet6'?'英语六级':g.kind==='ielts'?'雅思备考':g.kind==='free'?'自由词汇学习':(BOOK_NAME[g.book]||'大学英语')+' · '+g.units.map(function(u){return 'Unit '+u;}).join('、');}
 function prepPool(g){if(g.kind==='ielts')return [];if(g.kind==='college')return COLLEGE.filter(function(w){return w.book===g.book&&g.units.includes(w.unit);});if(g.kind==='free')return ALL.slice();var l=g.kind==='cet4'?4:6;return ALL.filter(function(w){return Number(w.l)===l||!!(w.exam&&Array.isArray(w.exam.levels)&&w.exam.levels.includes(l));});}
-function prepStats(g,ix,now,start){var pool=prepPool(g),keys=new Set(),tested=0,known=0,done=0,due=0;
+function prepCovered(w,ix){var k=wordKey(w),a=ix.read[k],b=ix.recognition[k],l=S.learned&&S.learned[k];return !!((a&&a.n)||(b&&b.n)||(l&&l.n>0)||S.mastered[k]);}
+function prepStats(g,ix,now,start){var pool=prepPool(g),keys=new Set(),tested=0,known=0,done=0,due=0,covered=0,easy=0,missing=0;
  pool.forEach(function(w){var k=wordKey(w);if(!k||keys.has(k))return;keys.add(k);var a=ix.read[k],b=ix.recognition[k],r=a&&b?(a.last>b.last?a:b):a||b,e=recognitionEvidence(ix,k,'normal',now);
  if(r&&r.n){tested++;if(r.streak>0&&!e.due&&e.record&&e.record.due>now)known++;}
+ if(prepCovered(w,ix))covered++;else if(S.tooEasy[w.w]||S.tooEasy[k])easy++;else if(!w.m||!w.m.some(function(m){return m&&m.t;}))missing++;
  if(e.due||(!e.record&&prepLegacyDue(k,now)))due++;
  if((a&&a.last>=start)||(b&&b.last>=start))done++;});
- return {total:keys.size,tested:tested,known:known,done:done,due:due,coverage:keys.size?tested/keys.size:0,pool:pool};}
+ return {total:keys.size,tested:tested,known:known,done:done,due:due,covered:covered,easy:easy,missing:missing,remaining:keys.size-covered-easy,coverage:keys.size?(covered+easy)/keys.size:0,pool:pool};}
 function prepLegacyDue(k,now){var r=S.wrong[k];return !!(r&&((r.examAdded&&!r.n&&!r.rep)||(now-(r.last||r.first||0))/86400000>=wrongInterval(r)));}
 function prepContext(){var now=ts(),d=new Date(now);d.setHours(0,0,0,0);var cfg=prepRead(),ix=skillIndex(),stats=Object.create(null),weak=weakSenseWords(ix,now),senseDue=dueSenseWords(ix,now),V=window.CET_V75,cetByKey=new Map();
  ALL.forEach(function(w){cetByKey.set(wordKey(w),w);});
@@ -3427,13 +3429,14 @@ function prepCandidates(g,ctx){
  var pool=ctx.stats[g.id].pool,level=g.kind==='cet4'?'4':g.kind==='cet6'?'6':'both',V=window.CET_V75,strategy=V?V.plan(g.date,ctx.now,0,20):null,seen=new Set(),ranks=pool.filter(function(w){return !w.isCollege;}).map(wordB),lo=ranks.length?Math.min.apply(null,ranks):0,hi=ranks.length?Math.max.apply(null,ranks):1,span=Math.max(.3,hi-lo),out=[];
  pool.forEach(function(w){var k=wordKey(w),name=w.w.toLowerCase(),signal=w.isCollege&&k!==w.w?k.toLowerCase():name;
  if(!k||seen.has(k)||!w.m||!w.m.length||!w.m.some(function(m){return m&&m.t;})||S.tooEasy[w.w]||S.tooEasy[k])return;seen.add(k);
- var a=ctx.ix.read[k],b=ctx.ix.recognition[k];
- if([a,b].some(function(r){return r&&r.last>=ctx.start;}))return;
- var e=recognitionEvidence(ctx.ix,k,'normal',ctx.now),r=e.record,legacy=!r&&prepLegacyDue(k,ctx.now),sense=ctx.senseDue.has(signal),due=!!(e.due||legacy||sense),weak=ctx.weak[signal]||0,related=ctx.confusion[signal]||0,learned=S.learned&&S.learned[k],fresh=!r&&!learned&&!S.wrong[k];
+ var a=ctx.ix.read[k],b=ctx.ix.recognition[k],today=[a,b].some(function(r){return r&&r.last>=ctx.start;}),coverage=ctx.cfg.strategy==='coverage'&&ctx.stats[g.id].remaining>0;
+ if(today&&!coverage)return;
+ var e=recognitionEvidence(ctx.ix,k,'normal',ctx.now),r=e.record,legacy=!r&&prepLegacyDue(k,ctx.now),sense=ctx.senseDue.has(signal),due=!!(e.due||legacy||sense),weak=ctx.weak[signal]||0,related=ctx.confusion[signal]||0,learned=S.learned&&S.learned[k],fresh=coverage?!prepCovered(w,ctx.ix):!r&&!learned&&!S.wrong[k],wrong=!!((S.wrong[k]&&S.wrong[k].n>0)||(a&&a.misses>0)||(b&&b.misses>0));
+ if(coverage&&!fresh&&!wrong)return;
  // Respect placement only for new CET words; observed weakness and overdue reviews override it.
- if(!w.isCollege&&fresh&&!due&&!weak&&!related&&S.placementDone&&S.skipThreshold>0&&w.f>0&&w.f<=S.skipThreshold)return;
+ if(!coverage&&!w.isCollege&&fresh&&!due&&!weak&&!related&&S.placementDone&&S.skipThreshold>0&&w.f>0&&w.f<=S.skipThreshold)return;
  // Avoid unnecessary early reviews of correctly recalled items.
- if(r&&!due&&r.streak>0&&!weak&&!related)return;
+ if(!coverage&&r&&!due&&r.streak>0&&!weak&&!related)return;
  var shared=w.isCollege?ctx.cetByKey.get(k):w,ranked=shared&&shared.f>0&&shared.f<90000;
  var p=w.isCollege&&!ranked?.5:calibratedPrediction(shared||w,S.theta||0);
  var imp=w.isCollege?(.60+(['*','★','▲','Ⓐ'].includes(w.mark)?.10:0)):examPriority(w,Math.max(.04,Math.min(1,1-(wordB(w)-lo)/span)),level);
@@ -3441,7 +3444,9 @@ function prepCandidates(g,ctx){
  var score=value.score*(legacy?1.25:1);
  if(due)score+=1.5+Math.min(.5,(e.overdue||0)/14);
  if(r&&r.streak===0)score+=.15;
- out.push({w:w,k:k,score:score,due:due,fresh:fresh,p:value.p,importance:imp});
+ if(coverage&&fresh)score=2*imp+value.score;
+ if(coverage&&wrong&&!fresh){score+=r&&r.streak===0?.5:0;score-=today?4:0;}
+ out.push({w:w,k:k,score:score,due:due,fresh:fresh,kind:coverage?(fresh?'new':'wrong'):(wrong?'wrong':'review'),p:value.p,importance:imp});
  });
  return out;
 }
@@ -3451,7 +3456,11 @@ function prepQueue(ctx,id){
  var task=prepTasks(r,ctx).find(function(t){return t.k==='vocab';}),quota=P.remainingQuota(task?task.m:0,ctx.stats[r.goal.id].done);
  if(quota>0){var rows=prepCandidates(r.goal,ctx);if(rows.length)slots.push({g:r.goal,quota:Math.min(quota,rows.length),rows:rows,keys:new Set(ctx.stats[r.goal.id].pool.map(wordKey))});}
  });
- var shares=P.allocate(Math.min(20,slots.reduce(function(n,s){return n+s.quota;},0)),slots.map(function(s){return s.quota;}));
+ var limit=Math.min(20,slots.reduce(function(n,s){return n+s.quota;},0));
+ if(ctx.cfg.strategy==='coverage'&&slots.some(function(s){return ctx.stats[s.g.id].remaining>0;})){
+ slots.forEach(function(slot){slot.rows.sort(function(a,b){return b.score-a.score||a.k.localeCompare(b.k);});});
+ return P.coverageMerge(slots,limit);}
+ var shares=P.allocate(limit,slots.map(function(s){return s.quota;}));
  slots.forEach(function(slot,i){var size=Math.max(1,shares[i]),due=slot.rows.filter(function(x){return x.due;}).length,plan=V?V.plan(slot.g.date,ctx.now,due,size):{reviews:reviewQuota(due,size),exploration:Math.min(2,Math.floor(size*.15))};
  slot.q=P.adaptiveOrder(slot.rows,size,plan.reviews,plan.exploration);});
  return P.weightedMerge(slots,20);
@@ -3464,13 +3473,14 @@ function prepCancel(){prepEdit='';prepDraft=null;document.getElementById('prepFo
 function prepSaveGoal(){var cfg=prepRead(),kind=document.getElementById('prepKind').value,book=document.getElementById('prepBook').value,units=Array.from(document.querySelectorAll('input[name=prepUnit]:checked')).map(function(e){return Number(e.value);});if(kind==='college'&&!units.length){toast('请至少选择一个实际教材单元');return;}if(!prepEdit&&cfg.goals.length>=50){toast('目标数已达50个');return;}var old=cfg.goals.find(function(g){return g.id===prepEdit;}),g={id:old?old.id:skillId(),kind:kind,date:document.getElementById('prepDate').value,priority:Number(document.getElementById('prepPriority').value),locked:document.getElementById('prepLock').checked,status:old?old.status:'active',book:kind==='college'?book:'',units:kind==='college'?units:[]};cfg.goals=cfg.goals.filter(function(x){return x.id!==g.id;}).concat(g);if(prepWrite(cfg)){prepCancel();renderPrep();}}
 function prepStatus(id,status){var cfg=prepRead(),g=cfg.goals.find(function(x){return x.id===id;});if(!g||!['active','paused','archived'].includes(status))return;g.status=status;if(prepWrite(cfg))renderPrep();}
 function prepMinutes(){var cfg=prepRead(),v=Number(document.getElementById('prepMinutes').value);if(!Number.isInteger(v)||v<15||v>360){toast('请输入15–360分钟');return;}cfg.minutes=v;if(prepWrite(cfg))renderPrep();}
+function prepStrategy(){var cfg=prepRead();cfg.strategy=document.getElementById('prepStrategy').value==='adaptive'?'adaptive':'coverage';if(prepWrite(cfg))renderPrep();}
 function prepTask(id,kind){var ctx=prepContext(),g=ctx.cfg.goals.find(function(x){return x.id===id&&x.status==='active';});if(!g)return;if(kind==='vocab'){prepStart(id);return;}if(kind==='ielts'){go('ielts');return;}var level=g.kind==='cet4'?4:6;if(kind==='listen'){location.href='./listening.html?level='+level;return;}packTab=packTabOK(kind);packFamily='CET'+level;go('expansion');}
 function renderPrep(){var el=document.getElementById('prepBody');if(!el||!window.CET_PREP)return;var ctx=prepContext(),cfg=ctx.cfg;prepEdit='';prepDraft=null;
- var h='<p class="daily-note">智能出词 V2：按剩余词汇配额比例合并，结合 FSRS 到期、个人能力预测、分级考频证据、义项弱点与易混词，保留新词探索。同一词条共享有效作答，教材不同义项的独立键保留。学习时长是建议，不是实际计时；覆盖率只统计已有作答证据的词汇，不等于考纲或考试分数。</p><div class="filter-grid"><label>每日总分钟<input type="number" id="prepMinutes" min="15" max="360" value="'+cfg.minutes+'"></label><button class="btn btn-ghost" onclick="App.prepMinutes()">保存时间预算</button></div><button class="btn btn-primary wide" onclick="App.prepStart()">开始今日备考 · 合并词汇任务</button><button class="btn btn-ghost wide" onclick="App.prepForm()">＋ 添加备考目标</button><div id="prepForm" hidden></div>';
+ var h='<label>学习策略<select id="prepStrategy" onchange="App.prepStrategy()"><option value="coverage" '+(cfg.strategy==='coverage'?'selected':'')+'>全覆盖优先 · 新词/错词各半</option><option value="adaptive" '+(cfg.strategy==='adaptive'?'selected':'')+'>智能出词 V2 · 自适应复习</option></select></label><p class="daily-note">'+(cfg.strategy==='coverage'?'首轮每套尽量10新词+10历史错词，不按预测认识概率跳过新词；不足时由另一类补齐，覆盖完成后自动切换集中复习。保留本套错词重测。':'智能出词 V2：按剩余词汇配额比例合并，结合 FSRS、能力预测、分级考频、义项与易混词。')+' 同一词条共享作答；教材独立义项保留。手动标记太简单单列，不等于实际测验。时间为建议值，不等于考试分数。</p><div class="filter-grid"><label>每日总分钟<input type="number" id="prepMinutes" min="15" max="360" value="'+cfg.minutes+'"></label><button class="btn btn-ghost" onclick="App.prepMinutes()">保存时间预算</button></div><button class="btn btn-primary wide" onclick="App.prepStart()">开始今日备考 · 合并词汇任务</button><button class="btn btn-ghost wide" onclick="App.prepForm()">＋ 添加备考目标</button><div id="prepForm" hidden></div>';
  if(!cfg.goals.length)h+='<p>还没有目标，添加四级、六级或指定教材单元即可同时安排。</p>';
  h+='<h3>今日任务与目标</h3>';
  cfg.goals.forEach(function(g){var row=ctx.rows.find(function(r){return r.goal.id===g.id;}),st=ctx.stats[g.id],d=window.CET_PREP.daysUntil(g.date,ctx.now),id=g.id;h+='<div class="study-panel" data-prep-id="'+id+'"><h3>'+esc(prepName(g))+'</h3><p>'+({active:'进行中',paused:'暂停',archived:'已归档'}[g.status])+' · 优先级 '+['','低','中','高'][g.priority]+(g.locked?'（锁定）':'')+' · '+(d===null?'未设考试日期':d<0?'考试日期已过 '+(-d)+' 天':d===0?'今天考试':'距考试 '+d+' 天')+'</p>';
- if(g.kind!=='ielts')h+='<p>已测 '+st.tested+' / '+st.total+' · 当前未到期且最近正确 '+st.known+' · 到期 '+st.due+' · 今日已测 '+st.done+'</p><progress max="'+Math.max(1,st.total)+'" value="'+st.tested+'" style="width:100%"></progress>';
+ if(g.kind!=='ielts')h+='<p><b>'+(st.remaining?'第一阶段 · 全词库覆盖':'第二阶段 · 集中复习')+'</b> · 剩余未覆盖 '+st.remaining+' 词</p><p>已测 '+st.tested+' / '+st.total+' · 已学习 '+st.covered+' · 手动跳过 '+st.easy+' · 到期 '+st.due+' · 今日已测 '+st.done+'</p><progress max="'+Math.max(1,st.total)+'" value="'+(st.covered+st.easy)+'" style="width:100%"></progress>'+(st.missing?'<p>缺释义待补 '+st.missing+' 词，不计为完成。</p>':'');
  if(row){h+='<p><b>今日建议 '+row.minutes+' 分钟</b></p>'+prepTasks(row,ctx).map(function(t){return '<button class="center-row" '+(t.m===0?'disabled':'')+' onclick="App.prepTask(\''+id+'\',\''+t.k+'\')"><b>'+esc(t.n)+' · '+t.m+' 分钟</b><span>进入对应范围</span></button>';}).join('');if(g.kind==='college')h+='<p class="daily-note">现有教材库提供词汇、释义及部分语境信息；尚无已核验的完整课文与课后题库，因此仅安排可用的单元词汇训练。</p>';if(g.kind==='ielts')h+='<p class="daily-note">雅思成绩和进度在独立模块查看，不合并为四六级词汇覆盖率。</p>';}
  h+='<button class="btn btn-ghost small-btn" onclick="App.prepForm(\''+id+'\')">编辑</button> <button class="btn btn-ghost small-btn" onclick="App.prepStatus(\''+id+'\',\''+(g.status==='active'?'paused':'active')+'\')">'+(g.status==='active'?'暂停':'恢复')+'</button> '+(g.status!=='archived'?'<button class="btn btn-ghost small-btn" onclick="App.prepStatus(\''+id+'\',\'archived\')">归档</button>':'')+'</div>';});
  h+='<p class="daily-note">设置保存在本浏览器；原有词汇学习记录继续使用原记忆算法与备份机制。备考设置可单独导出。</p><button class="btn btn-ghost wide" onclick="App.prepExport()">导出备考设置</button>';el.innerHTML=h;}
@@ -3479,7 +3489,7 @@ function prepExport(){saveBlobFile(new Blob([JSON.stringify(prepRead(),null,2)],
 /* ---------- 启动 ---------- */
 if(location.search.indexOf('test=1')>=0){ window.confirm=function(){return true;}; window.alert=function(){}; }
 window.App={
- prepForm:prepForm,prepCancel:prepCancel,prepKindChange:prepKindChange,prepUnits:prepUnits,prepSaveGoal:prepSaveGoal,prepStatus:prepStatus,prepMinutes:prepMinutes,prepStart:prepStart,prepTask:prepTask,prepExport:prepExport,
+ prepForm:prepForm,prepCancel:prepCancel,prepKindChange:prepKindChange,prepUnits:prepUnits,prepSaveGoal:prepSaveGoal,prepStatus:prepStatus,prepMinutes:prepMinutes,prepStrategy:prepStrategy,prepStart:prepStart,prepTask:prepTask,prepExport:prepExport,
  saveIELTSPrefs:saveIELTSPrefs,startIELTS:startIELTS,answerIELTSText:answerIELTSText,openIELTSWork:openIELTSWork,ieltsDraftCount:ieltsDraftCount,ieltsWorkTime:ieltsWorkTime,saveIELTSWork:saveIELTSWork,playIELTSAudio:playIELTSAudio,answerIELTS:answerIELTS,nextIELTS:nextIELTS,exportIELTS:exportIELTS,importIELTS:importIELTS,
   collegeWrong:collegeWrong,readSelectPane:readSelectPane,readLocate:readLocate,lookupReadWord:lookupReadWord,
   openExamPack:openExamPack,setPackFamily:setPackFamily,setPackTab:setPackTab,trainPackWords:trainPackWords,speakPackWord:speakPackWord,openPackReading:openPackReading,openPackListening:openPackListening,playPackListening:playPackListening,stopPackSpeech:packStopSpeech,answerPackListening:answerPackListening,openPackTranslation:openPackTranslation,savePackTranslation:savePackTranslation,copyPackReview:copyPackReview,
