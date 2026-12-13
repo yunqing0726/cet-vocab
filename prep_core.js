@@ -22,5 +22,34 @@ function mergeQueues(queues,limit){
  while(out.length<limit){let added=false;for(let i=0;i<queues.length&&out.length<limit;i++){const q=queues[i];while(pos[i]<q.length&&seen.has(q[pos[i]].k))pos[i]++;if(pos[i]<q.length){const item=q[pos[i]++];seen.add(item.k);out.push(item.w);added=true}}if(!added)break}
  return out;
 }
-root.CET_PREP={allocate,daysUntil,weight,plan,rank,mergeQueues};
+// Reserve reviews and new-word exploration within each goal's expected batch share.
+function adaptiveOrder(rows,size,reviews,exploration){
+ const sorted=rows.slice().sort((a,b)=>b.score-a.score||a.k.localeCompare(b.k));
+ const out=[],seen=new Set(),take=(row)=>{if(!seen.has(row.k)){seen.add(row.k);out.push(row);}};
+ size=Math.max(0,Math.floor(size));reviews=Math.max(0,Math.min(size,reviews|0));exploration=Math.max(0,Math.min(size-reviews,exploration|0));
+ sorted.filter(x=>x.due).slice(0,reviews).forEach(take);
+ const fresh=sorted.filter(x=>x.fresh&&!seen.has(x.k)).slice(0,exploration);
+ const reserve=new Set(fresh.map(x=>x.k));
+ for(const x of sorted){if(out.length>=Math.max(0,size-fresh.length))break;if(!reserve.has(x.k))take(x);}
+ fresh.forEach(take);
+ sorted.forEach(take);
+ return out;
+}
+// Fair weighted service of remaining daily quotas. A shared word consumes one
+// unit of every matching goal, not multiple physical questions.
+function weightedMerge(slots,limit){
+ const active=slots.filter(s=>s.quota>0&&s.q.length).map((s,i)=>({q:s.q,keys:s.keys,initial:s.quota,left:s.quota,pos:0,i}));
+ const seen=new Set(),out=[];
+ while(out.length<limit){
+  const eligible=active.filter(s=>{while(s.pos<s.q.length&&seen.has(s.q[s.pos].k))s.pos++;return s.left>0&&s.pos<s.q.length;});
+  if(!eligible.length)break;
+  eligible.sort((a,b)=>b.left/b.initial-a.left/a.initial||b.initial-a.initial||a.i-b.i);
+  const chosen=eligible[0],item=chosen.q[chosen.pos++];
+  seen.add(item.k);out.push(item.w);
+  active.forEach(s=>{if(s.keys.has(item.k))s.left=Math.max(0,s.left-1);});
+ }
+ return out;
+}
+function remainingQuota(minutes,done){return Math.max(0,Math.min(60,Math.round(Math.max(0,minutes)*1.2))-Math.max(0,done));}
+root.CET_PREP={allocate,daysUntil,weight,plan,rank,mergeQueues,adaptiveOrder,weightedMerge,remainingQuota};
 })(typeof window==='undefined'?globalThis:window);
