@@ -75,5 +75,30 @@ function coverageMerge(slots,limit){
  while(out.length<cap&&(take('new')||take('wrong')||take('review'))){}
  return out.map(r=>r.w);
 }
-root.CET_PREP={allocate,daysUntil,weight,plan,rank,mergeQueues,adaptiveOrder,weightedMerge,remainingQuota,coverageMerge};
+// Daily minutes influence service weights, never eligibility or hard batch limits.
+function fullBatch(slots,limit,coverage){
+ const active=slots.filter(s=>s.rows.length).map((s,i)=>({rows:s.rows,keys:s.keys,weight:Math.max(.001,Number(s.weight)||0),served:0,i,positions:Object.create(null),lists:Object.create(null)}));
+ active.forEach(s=>{s.lists.all=s.rows;for(const k of ['new','wrong','review'])s.lists[k]=s.rows.filter(r=>r.kind===k);});
+ const seen=new Set(),out=[],cap=Math.max(0,Math.floor(limit));
+ function next(s,kind){const list=s.lists[kind];let pos=s.positions[kind]||0;while(pos<list.length&&seen.has(list[pos].k))pos++;s.positions[kind]=pos;return list[pos];}
+ function take(kind){
+  const eligible=active.filter(s=>next(s,kind));
+  if(!eligible.length)return false;
+  eligible.sort((a,b)=>a.served/a.weight-b.served/b.weight||b.weight-a.weight||a.i-b.i);
+  const r=next(eligible[0],kind);seen.add(r.k);out.push(r.w);
+  active.forEach(s=>{if(s.keys.has(r.k))s.served++;});
+  return true;
+ }
+ if(coverage){
+  let n=0,w=0;const target=Math.ceil(cap/2);
+  while(out.length<cap){let added=false;
+   if(n<target&&take('new')){n++;added=true;}
+   if(out.length<cap&&w<cap-target&&take('wrong')){w++;added=true;}
+   if(!added)break;
+  }
+  while(out.length<cap&&(take('new')||take('wrong')||take('review')||take('all'))){}
+ }else while(out.length<cap&&take('all')){}
+ return out;
+}
+root.CET_PREP={allocate,daysUntil,weight,plan,rank,mergeQueues,adaptiveOrder,weightedMerge,remainingQuota,coverageMerge,fullBatch};
 })(typeof window==='undefined'?globalThis:window);
