@@ -1,0 +1,28 @@
+name: Multi-goal prep regression
+on:
+  pull_request:
+    paths:
+      - 'prep_core.js'
+      - 'app.js'
+      - 'index.html'
+      - 'sw.js'
+      - 'listening.html'
+      - 'tests/prep-browser.spec.cjs'
+      - '.github/workflows/prep-browser.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false @playwright/test
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 8123 > /tmp/prep-http.log 2>&1 &
+          npx playwright test tests/prep-browser.spec.cjs tests/listening-browser.spec.cjs --workers=1 --reporter=line
