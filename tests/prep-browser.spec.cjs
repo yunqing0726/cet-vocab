@@ -202,3 +202,49 @@ for(const mobile of [false,true]){
   });
  });
 }
+
+test('full batches ignore daily limits, redistribute sparse goals and deduplicate shared keys',()=>{
+ const c={};vm.createContext(c);vm.runInContext(fs.readFileSync('prep_core.js','utf8'),c);const p=c.CET_PREP;
+ const rows=(kind,n,offset=0)=>Array.from({length:n},(_,i)=>({kind,k:kind+(i+offset),w:{w:kind+(i+offset),kind}}));
+ const n=rows('new',30),w=rows('wrong',30),all=n.concat(w);
+ const slot=(rows,weight)=>({rows,weight,keys:new Set(rows.map(r=>r.k))});
+ let q=p.fullBatch([slot(all,1)],20,true);
+ expect(q.length).toBe(20);expect(q.filter(x=>x.kind==='new').length).toBe(10);
+ q=p.fullBatch([slot(n.concat(w.slice(0,3)),1)],20,true);expect(q.length).toBe(20);expect(q.filter(x=>x.kind==='wrong').length).toBe(3);
+ q=p.fullBatch([slot(all,10),slot(all,1)],20,true);expect(new Set(q.map(x=>x.w)).size).toBe(20);
+ q=p.fullBatch([slot(n.slice(0,2),100),slot(n.slice(2),1)],20,true);expect(q.length).toBe(20);
+ q=p.fullBatch([slot(n.slice(0,4),1),slot(w.slice(0,3),1)],20,true);expect(q.length).toBe(7);
+ q=p.fullBatch([slot(all,0)],20,false);expect(q.length).toBe(20);
+});
+for(const mobile of [false,true]){
+ test.describe(mobile?'mobile full batch':'desktop full batch',()=>{
+  test.use({viewport:mobile?{width:390,height:844}:{width:1440,height:900},isMobile:mobile,hasTouch:mobile});
+  test('15-minute suggestion and exceeded daily goal do not shorten or block another batch',async({page})=>{
+   await page.addInitScript(()=>{if(!localStorage.getItem('cetcore_v1'))localStorage.setItem('cetcore_v1',JSON.stringify({placementDone:true,autoSpeak:false}));});
+   await page.goto('http://127.0.0.1:8123/index.html?test=1');
+   await expect(page.locator('#view-home')).toHaveClass(/active/,{timeout:20000});
+   const sample=await page.evaluate(()=>{
+    const words=window.VOCAB_DATA.words.filter(w=>Number(w.l)===4&&w.m?.some(m=>m.t)&&w.f>100&&w.f<90000).slice(0,100);
+    const wrong=words.slice(0,12).map(w=>w.w),done=words.slice(12,82).map(w=>w.w);
+    const state=JSON.parse(localStorage.getItem('cetcore_v1')),now=Date.now(),old=now-30*86400000;
+    state.placementDone=true;state.autoSpeak=false;state.skillEvents={};state.learned={};state.wrong={};state.tooEasy={};
+    wrong.forEach((k,i)=>{state.skillEvents['old'+i]={word:k,mode:'read',ok:false,at:old,updated:old,deleted:false};});
+    done.forEach((k,i)=>{state.skillEvents['done'+i]={word:k,mode:'read',ok:true,at:now,updated:now,deleted:false};});
+    localStorage.setItem('cetcore_v1',JSON.stringify(state));
+    localStorage.setItem('cet-multi-prep-v1',JSON.stringify({minutes:15,goals:[{id:'four',kind:'cet4',status:'active',priority:2,date:'',book:'',units:[],locked:false}]}));
+    return {wrong,done};
+   });
+   await page.reload();await expect(page.locator('#view-home')).toHaveClass(/active/,{timeout:20000});
+   const q=await page.evaluate(()=>App._prepPreview().queue);
+   expect(q.length).toBe(20);expect(q.filter(w=>sample.wrong.includes(w.k||w.w)).length).toBe(10);
+   expect(q.some(w=>sample.done.includes(w.k||w.w))).toBe(false);
+   await page.getByRole('button',{name:/多目标备考中心/}).click();
+   await expect(page.locator('#prepBody')).toContainText('达到后仍可继续学习');
+   await page.getByRole('button',{name:/合并词汇任务/}).click();
+   await expect(page.locator('#view-quiz')).toHaveClass(/active/);
+   const started=await page.evaluate(()=>App._state());
+   expect(started.session.queue.length).toBe(20);
+   expect(started.session.queue.map(w=>w.k||w.w)).toEqual(q.map(w=>w.k||w.w));
+  });
+ });
+}
