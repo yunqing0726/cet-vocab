@@ -735,3 +735,7 @@ details>summary{cursor:pointer;min-height:42px;padding:8px 0;overflow-wrap:anywh
 #view-quiz .sense-item{display:inline}
 #view-quiz .sense-inline .pos{font-size:14px;margin-right:4px}
 #view-quiz .sense-inline .sense-no{font-weight:500}
+
+/* Mobile card gesture: preserve vertical scroll and zoom, suppress selection only during a horizontal drag. */
+#view-quiz .quiz-carousel:not(.spell-mode) .quiz-track,#view-quiz .quiz-carousel:not(.spell-mode) #quizCard{touch-action:pan-y pinch-zoom}
+#view-quiz .quiz-carousel.quiz-dragging,#view-quiz .quiz-carousel.quiz-dragging *{-webkit-user-select:none;user-select:none}
