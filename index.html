@@ -174,7 +174,7 @@
     </div>
     <div class="answer-actions" id="revealActions" style="display:none">
       <button class="btn btn-ghost" id="undoBtn" onclick="App.undo()" style="display:none"><svg class="btn-ic"><use href="#i-undo"/></svg>撤销</button>
-      <button class="btn btn-skip" onclick="App.markTooEasy()">太简单</button>
+      <button class="btn btn-skip" id="revealAlternateBtn" onclick="App.markTooEasy()">太简单</button>
       <button class="btn btn-primary quiz-next" onclick="App.nextWord()">下一词<svg class="btn-ic"><use href="#i-arrow"/></svg></button>
     </div>
     <!-- 回看已答题目：改答 -->
@@ -462,6 +462,6 @@
 <script src="ielts_core.js?v=20261212v75b"></script>
 <script src="v75_core.js?v=20261212v75a"></script>
 <script src="prep_core.js?v=20261213prep1"></script>
-<script src="app.js?v=20261213prep1"></script>
+<script src="app.js?v=20261213answerfix"></script>
 </body>
 </html>

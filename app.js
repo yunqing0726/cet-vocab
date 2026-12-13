@@ -1209,7 +1209,7 @@ function showQuiz(){
   document.getElementById('quizTip').textContent='';
   renderAnsStrip();
   var previous=ss.ans&&ss.ans[wAnsKey(ss.mode,w)],dock=document.getElementById('quizDock');if(dock)dock.style.display=isSpell&&!previous?'none':'block';
-  if(previous){renderReveal(w,previous.known);document.getElementById('revealActions').style.display='none';document.getElementById('changeActions').style.display='flex';document.getElementById('spellBox').style.display='none';document.querySelectorAll('#changeActions .edit-answer').forEach(function(b){b.style.display=isSpell?'none':'';});document.getElementById('quizTip').textContent='已保存 · '+(previous.known?'认识':'不认识')+'，可'+(isSpell?'继续下一词':'改答或继续下一词');}
+  if(previous){renderReveal(w,previous.known);document.getElementById('spellBox').style.display='none';document.getElementById('quizTip').textContent='已保存 · '+(previous.known?'认识':'不认识')+'，可'+(isSpell?'继续下一词':'改答或继续下一词');}
   save();window.scrollTo(0,0);
   if(isSpell&&!previous) setTimeout(function(){ document.getElementById('spellInput').focus(); },100);
 }
@@ -1439,10 +1439,16 @@ function otherBookGloss(w){
   return '大学英语：'+parts.join(' · ');
 }
 /* 只负责把答案区渲染出来（不写状态），reveal 和「回看已答题目」共用 */
+function renderRevealButtons(known){
+  var spell=S.session&&S.session.type==='spell',left=document.getElementById('undoBtn'),right=document.getElementById('revealAlternateBtn');
+  left.style.display='inline-flex';left.textContent=spell?'撤销':'太简单';left.className='btn '+(spell?'btn-ghost':'btn-skip');left.onclick=spell?undo:markTooEasy;
+  right.textContent=spell?'太简单':known?'不认识':'认识';right.className='btn '+(spell||known?'btn-skip':'btn-primary');right.onclick=spell?markTooEasy:function(){answer(!known);};
+  document.getElementById('quizActions').style.display='none';document.getElementById('revealActions').style.display='flex';document.getElementById('changeActions').style.display='none';
+}
 function renderReveal(w, known){
   var dock=document.getElementById('quizDock');if(dock)dock.style.display='block';
   document.getElementById('spellBox').style.display='none';
-  try{renderRevealDetails(w,known);}catch(e){var mean=(Array.isArray(w.m)?w.m:[]).filter(Boolean).map(function(x){return esc(x.t||'');}).join('；');document.getElementById('answerMean').innerHTML=esc(w.w)+'<br>'+(mean||'释义暂不可用');['answerPhrases','answerColloc','answerEx','answerFreq','quizExtra','quizSkills'].forEach(function(id){var el=document.getElementById(id);if(el){el.textContent='';el.style.display='none';}});document.getElementById('answerReveal').style.display='block';document.getElementById('quizActions').style.display='none';document.getElementById('revealActions').style.display='flex';document.getElementById('changeActions').style.display='none';document.getElementById('undoBtn').style.display='inline-flex';document.getElementById('quizTip').textContent='答案已保存；部分扩展解析暂不可用，可继续下一题。';}
+  try{renderRevealDetails(w,known);}catch(e){var mean=(Array.isArray(w.m)?w.m:[]).filter(Boolean).map(function(x){return esc(x.t||'');}).join('；');document.getElementById('answerMean').innerHTML=esc(w.w)+'<br>'+(mean||'释义暂不可用');['answerPhrases','answerColloc','answerEx','answerFreq','quizExtra','quizSkills'].forEach(function(id){var el=document.getElementById(id);if(el){el.textContent='';el.style.display='none';}});document.getElementById('answerReveal').style.display='block';renderRevealButtons(known);document.getElementById('quizTip').textContent='答案已保存；部分扩展解析暂不可用，可继续下一题。';}
 }
 function renderRevealDetails(w, known){
   renderNumberedMeanings(w);
@@ -1491,10 +1497,7 @@ function renderRevealDetails(w, known){
   fb.style.display='';fb.textContent=evidenceBits.concat([fb.textContent]).filter(Boolean).join(' · ');
   var quizAudioRow=document.getElementById('quizSpeakRow');if(quizAudioRow)quizAudioRow.style.display='inline-flex';
   document.getElementById('answerReveal').style.display='block';
-  document.getElementById('quizActions').style.display='none';
-  document.getElementById('revealActions').style.display='flex';
-  document.getElementById('changeActions').style.display='none';
-  document.getElementById('undoBtn').style.display='inline-flex';
+  renderRevealButtons(known);
   document.getElementById('quizTip').textContent=known?'✅ 回答正确':'❌ 已收入错题本，将按遗忘曲线安排复习';
   /* 注意：朗读不放这里。回看旧题时 jumpTo 会同时调 showQuiz（有 autoSpeak）和 renderReveal，
      放这里会连读两遍。朗读统一在 reveal() 末尾做一次。 */
@@ -1564,6 +1567,8 @@ function markTooEasy(){
   var ss=S.session;
   ss.queue=ss.queue.filter(function(y){ return y.w!==w.w; });
   ss.unknown=ss.unknown.filter(function(y){ return y.w!==w.w; });
+  var removedCorrect=ss.mainWords.filter(function(y){var a=ss.ans&&ss.ans[ansKey('main',wordKey(y))];return y.w===w.w&&a&&a.countedCorrect;}).length;
+  ss.correct=Math.max(0,(ss.correct||0)-removedCorrect);
   ss.mainWords=ss.mainWords.filter(function(y){ return y.w!==w.w; });
   if(ss.idx>=ss.queue.length) ss.idx=0;
   save(); showQuiz();
