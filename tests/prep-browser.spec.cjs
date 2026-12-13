@@ -27,7 +27,7 @@ for(const mobile of [false,true]){
   await expect(page.locator('[data-prep-id]')).toHaveCount(3);
   await expect(page.locator('#prepBody')).toContainText('Unit 1、Unit 2');
   await page.locator('#prepMinutes').fill('120');await page.getByRole('button',{name:'保存时间预算'}).click();
-  const mins=await page.locator('[data-prep-id] p b').allTextContents();expect(mins.reduce((a,b)=>a+Number(b.match(/\d+/)[0]),0)).toBe(120);
+  const mins=await page.locator('[data-prep-id] p b').filter({hasText:/^今日建议 \d+ 分钟$/}).allTextContents();expect(mins.reduce((a,b)=>a+Number(b.match(/\d+/)[0]),0)).toBe(120);
   await page.reload();await page.getByRole('button',{name:/多目标备考中心/}).click();
   await expect(page.locator('[data-prep-id]')).toHaveCount(3);
   await expect(page.locator('#prepMinutes')).toHaveValue('120');
