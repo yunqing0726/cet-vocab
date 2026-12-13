@@ -51,5 +51,29 @@ function weightedMerge(slots,limit){
  return out;
 }
 function remainingQuota(minutes,done){return Math.max(0,Math.min(60,Math.round(Math.max(0,minutes)*1.2))-Math.max(0,done));}
-root.CET_PREP={allocate,daysUntil,weight,plan,rank,mergeQueues,adaptiveOrder,weightedMerge,remainingQuota};
+// In coverage mode preserve a 50/50 physical-question split across all goals.
+// Distinct keys are shared across goals; explicit quotas are debited once each.
+function coverageMerge(slots,limit){
+ const active=slots.filter(s=>s.quota>0&&s.rows.length).map((s,i)=>({rows:s.rows,keys:s.keys,initial:s.quota,left:s.quota,i}));
+ const seen=new Set(),out=[];
+ const take=kind=>{
+  const eligible=active.filter(s=>s.left>0&&s.rows.some(r=>!seen.has(r.k)&&r.kind===kind));
+  if(!eligible.length)return false;
+  eligible.sort((a,b)=>b.left/b.initial-a.left/a.initial||b.initial-a.initial||a.i-b.i);
+  const slot=eligible[0],item=slot.rows.find(r=>!seen.has(r.k)&&r.kind===kind);
+  seen.add(item.k);out.push(item);active.forEach(s=>{if(s.keys.has(item.k))s.left=Math.max(0,s.left-1);});return true;
+ };
+ // Alternate categories to prevent shared quotas from consuming the entire new-word budget.
+ const cap=Math.max(0,Math.floor(limit)),target=Math.ceil(cap/2);
+ let n=0,w=0;
+ while(out.length<cap){
+  let added=false;
+  if(n<target&&take('new')){n++;added=true;}
+  if(out.length<cap&&w<cap-target&&take('wrong')){w++;added=true;}
+  if(!added)break;
+ }
+ while(out.length<cap&&(take('new')||take('wrong')||take('review'))){}
+ return out.map(r=>r.w);
+}
+root.CET_PREP={allocate,daysUntil,weight,plan,rank,mergeQueues,adaptiveOrder,weightedMerge,remainingQuota,coverageMerge};
 })(typeof window==='undefined'?globalThis:window);
