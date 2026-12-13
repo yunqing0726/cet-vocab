@@ -2,7 +2,7 @@
    缓存版本升级：改 CACHE 名称即可触发旧缓存清理
    注意：预缓存必须用 cache:'reload' 绕过浏览器 HTTP 缓存，
    否则 GitHub Pages 的 max-age 会让新版本装进旧文件。 */
-var CACHE = 'cet-vocab-v751-prep-v2-adaptive';
+var CACHE = 'cet-vocab-v751-prep-v3-coverage';
 var CORE = [
   './',
   './index.html',
@@ -13,7 +13,7 @@ var CORE = [
   './style.css',
   './app.js',
   './prep_core.js',
-  './prep_core.js?v=20261213prep2',
+  './prep_core.js?v=20261213prep3',
   './vocab_upgrade.js',
   './frequency_data.js',
   './memory_eval.js',
@@ -34,7 +34,7 @@ var CORE = [
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png'
-].concat(["./data.js?v=20261208c","./book_data.js?v=20261210quizlog","./trans_data.js?v=20261210a","./essay_data.js?v=20261208c","./exam_audit.js?v=20261209audit","./exam_expansion.js?v=20261212v751","./vocab_upgrade.js?v=20261211v64b","./frequency_data.js?v=20261212v75a","./memory_eval.js?v=20261211v65","./reference_frequency.js?v=20261211v68","./v68_questions.js?v=20261212v751","./v68_lex.js?v=20261212v75a","./v68_model.js?v=20261212v75b","./ielts_items.js?v=20261212v751","./ielts_core.js?v=20261212v75b","./v75_core.js?v=20261212v75a","./app.js?v=20261213prep2"]);
+].concat(["./data.js?v=20261208c","./book_data.js?v=20261210quizlog","./trans_data.js?v=20261210a","./essay_data.js?v=20261208c","./exam_audit.js?v=20261209audit","./exam_expansion.js?v=20261212v751","./vocab_upgrade.js?v=20261211v64b","./frequency_data.js?v=20261212v75a","./memory_eval.js?v=20261211v65","./reference_frequency.js?v=20261211v68","./v68_questions.js?v=20261212v751","./v68_lex.js?v=20261212v75a","./v68_model.js?v=20261212v75b","./ielts_items.js?v=20261212v751","./ielts_core.js?v=20261212v75b","./v75_core.js?v=20261212v75a","./app.js?v=20261213prep3"]);
 
 self.addEventListener('install', function(e){
   e.waitUntil(

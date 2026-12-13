@@ -27,7 +27,7 @@ for(const mobile of [false,true]){
   await expect(page.locator('[data-prep-id]')).toHaveCount(3);
   await expect(page.locator('#prepBody')).toContainText('Unit 1、Unit 2');
   await page.locator('#prepMinutes').fill('120');await page.getByRole('button',{name:'保存时间预算'}).click();
-  const mins=await page.locator('[data-prep-id] p b').allTextContents();expect(mins.reduce((a,b)=>a+Number(b.match(/\d+/)[0]),0)).toBe(120);
+  const mins=await page.locator('[data-prep-id] p b').filter({hasText:/^今日建议 \d+ 分钟$/}).allTextContents();expect(mins.reduce((a,b)=>a+Number(b.match(/\d+/)[0]),0)).toBe(120);
   await page.reload();await page.getByRole('button',{name:/多目标备考中心/}).click();
   await expect(page.locator('[data-prep-id]')).toHaveCount(3);
   await expect(page.locator('#prepMinutes')).toHaveValue('120');
@@ -125,7 +125,7 @@ for(const mobile of [false,true]){
     state.tooEasy={[easy]:now};
     localStorage.setItem('cetcore_v1',JSON.stringify(state));
     const date=new Date();date.setDate(date.getDate()+1);const day=date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0');
-    localStorage.setItem('cet-multi-prep-v1',JSON.stringify({minutes:180,goals:[
+    localStorage.setItem('cet-multi-prep-v1',JSON.stringify({strategy:'adaptive',minutes:180,goals:[
      {id:'four',kind:'cet4',status:'active',priority:1,date:'',book:'',units:[],locked:false},
      {id:'book',kind:'college',status:'active',priority:3,date:day,book:'comprehensive',units:[1,2],locked:false},
      {id:'six',kind:'cet6',status:'paused',priority:3,date:'',book:'',units:[],locked:false}
@@ -150,6 +150,55 @@ for(const mobile of [false,true]){
    const started=await page.evaluate(()=>App._state());
    expect(started.session.queue.map(w=>w.k||w.w)).toEqual(previews.combined.queue.map(w=>w.k||w.w));
    expect(errors).toEqual([]);
+  });
+ });
+}
+
+test('coverage merge balances new and wrong, shares keys and fills shortages',()=>{
+ const c={};vm.createContext(c);vm.runInContext(fs.readFileSync('prep_core.js','utf8'),c);const p=c.CET_PREP;
+ const rows=(kind,n)=>Array.from({length:n},(_,i)=>({kind,k:kind+i,w:{w:kind+i,kind}}));
+ const a=rows('new',25),b=rows('wrong',25),all=a.concat(b),keys=new Set(all.map(r=>r.k));
+ let q=p.coverageMerge([{rows:all,quota:40,keys}],20);
+ expect(q.filter(w=>w.kind==='new').length).toBe(10);expect(q.filter(w=>w.kind==='wrong').length).toBe(10);
+ q=p.coverageMerge([{rows:a.concat(b.slice(0,3)),quota:30,keys}],20);
+ expect(q.length).toBe(20);expect(q.filter(w=>w.kind==='new').length).toBe(17);
+ q=p.coverageMerge([{rows:all,quota:40,keys},{rows:all,quota:40,keys}],20);
+ expect(new Set(q.map(w=>w.w)).size).toBe(20);
+});
+for(const mobile of [false,true]){
+ test.describe(mobile?'mobile coverage':'desktop coverage',()=>{
+  test.use({viewport:mobile?{width:390,height:844}:{width:1440,height:900},isMobile:mobile,hasTouch:mobile});
+  test('default first pass balances 10 new and 10 wrong despite placement threshold',async({page})=>{
+   await page.addInitScript(()=>{if(!localStorage.getItem('cetcore_v1'))localStorage.setItem('cetcore_v1',JSON.stringify({placementDone:true,autoSpeak:false}));});
+   await page.goto('http://127.0.0.1:8123/index.html?test=1');
+   await expect(page.locator('#view-home')).toHaveClass(/active/,{timeout:20000});
+   const sample=await page.evaluate(()=>{
+    const words=window.VOCAB_DATA.words.filter(w=>Number(w.l)===4&&w.m?.some(m=>m.t)&&w.f>100&&w.f<90000).slice(0,13);
+    const wrong=words.slice(0,12).map(w=>w.w),easy=words[12].w;
+    const state=JSON.parse(localStorage.getItem('cetcore_v1')),old=Date.now()-30*86400000;
+    state.placementDone=true;state.skipThreshold=100000000;state.autoSpeak=false;state.skillEvents={};state.learned={};state.wrong={};state.tooEasy={[easy]:Date.now()};
+    wrong.forEach((k,i)=>{state.skillEvents['old'+i]={word:k,mode:'read',ok:false,at:old,updated:old,deleted:false};});
+    localStorage.setItem('cetcore_v1',JSON.stringify(state));
+    localStorage.setItem('cet-multi-prep-v1',JSON.stringify({minutes:180,goals:[{id:'four',kind:'cet4',status:'active',priority:2,date:'',book:'',units:[],locked:false}]}));
+    return {wrong,easy};
+   });
+   await page.reload();await expect(page.locator('#view-home')).toHaveClass(/active/,{timeout:20000});
+   const q=await page.evaluate(()=>App._prepPreview().queue);
+   expect(q.length).toBe(20);expect(q.filter(w=>sample.wrong.includes(w.k||w.w)).length).toBe(10);
+   expect(q.some(w=>w.w===sample.easy)).toBe(false);
+   expect(new Set(q.map(w=>w.k||w.w)).size).toBe(20);
+   await page.getByRole('button',{name:/多目标备考中心/}).click();
+   await expect(page.locator('#prepStrategy')).toHaveValue('coverage');
+   await expect(page.locator('#prepBody')).toContainText('第一阶段 · 全词库覆盖');
+   await expect(page.locator('#prepBody')).toContainText('剩余未覆盖');
+   await page.getByRole('button',{name:/合并词汇任务/}).click();
+   await expect(page.locator('#view-quiz')).toHaveClass(/active/);
+   const started=await page.evaluate(()=>App._state());
+   expect(started.session.queue.map(w=>w.k||w.w)).toEqual(q.map(w=>w.k||w.w));
+   await page.evaluate(()=>App.go('prep'));
+   await page.locator('#prepStrategy').selectOption('adaptive');
+   await expect(page.locator('#prepStrategy')).toHaveValue('adaptive');
+   expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('cet-multi-prep-v1')).strategy)).toBe('adaptive');
   });
  });
 }
