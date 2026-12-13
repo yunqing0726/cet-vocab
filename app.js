@@ -1112,7 +1112,7 @@ function startQuiz(type, opts){
   if(!queue.length){ toast('没有可测验的单词'); return; }
   S.session={ type:type, mode:'main', queue:queue, idx:0, correct:0,
               mainWords:queue.slice(), unknown:[], rec:{}, hist:[], ans:{}, round:0,
-              thetaStart:S.theta||0, thetaNStart:S.thetaN||0, adapStart:(S.adaptiveLog||[]).length, prep:!!opts.prep };
+              thetaStart:S.theta||0, thetaNStart:S.thetaN||0, adapStart:(S.adaptiveLog||[]).length, prep:!!opts.prep, prepGoal:opts.prepGoal||'' };
   S.batchNo=(S.batchNo||0)+1;
   save(); go('quiz'); showQuiz();
 }
@@ -1124,6 +1124,7 @@ function resumeQuiz(){
 function restartQuiz(){
   if(!S.session) return;
   if(!confirm('重新开始会丢弃当前这一套的进度，确定吗？')) return;
+  if(S.session.prep){var id=S.session.prepGoal||'';S.session=null;save();go('prep');prepStart(id);return;}
   var t=S.session.type; S.session=null; save(); toast('已重新开始测验'); startQuiz(t);
 }
 function phaseLabel(){
@@ -1574,7 +1575,7 @@ function finishQuiz(){
   // 推进批内游标，下一套从新词开始，不重复刚做完的这批
   S.batchCursor=(S.batchCursor||0)+20;
   S.lastResult={rate:rate, correct:ss.correct, total:ss.mainWords.length, type:type, no:S.batchNo||1,
-                prep:!!ss.prep, fromYesterday:!!ss.fromYesterday,
+                prep:!!ss.prep, prepGoal:ss.prepGoal||'', fromYesterday:!!ss.fromYesterday,
                 yWords:ss.fromYesterday?ss.mainWords.map(function(w){return w.w;}):null};
   S.session=null; save();
   autoSnapshot();                        // 每做完一套自动存一份本地快照
@@ -1616,7 +1617,7 @@ function goWrongNormal(){
   startQuiz('wrong',{queue:list});
 }
 function nextBatch(){
-  if(S.lastResult&&S.lastResult.prep){go('prep');prepStart();return;}
+  if(S.lastResult&&S.lastResult.prep){go('prep');prepStart(S.lastResult.prepGoal||'');return;}
   var t=(S.lastResult&&S.lastResult.type)||'normal';
   S.session=null; save();
   if(t==='college'){ startCollege(); return; }
@@ -3408,7 +3409,7 @@ function prepTasks(row,ctx){var g=row.goal,m=row.minutes;if(g.kind==='college'||
 function prepCandidates(g,ctx){return window.CET_PREP.rank(ctx.stats[g.id].pool.filter(function(w){return w.m&&w.m.length&&!S.tooEasy[w.w]&&!S.tooEasy[wordKey(w)];}),ctx.ix.read,ctx.ix.recognition,S.wrong,ctx.now,ctx.start,wordKey).filter(function(x){return !x.today&&(x.due||x.score>=30);});}
 function prepQueue(ctx,id){var rows=ctx.rows.filter(function(r){return !id||r.goal.id===id;}).filter(function(r){return r.goal.kind!=='ielts';});var globalSeen=new Set(),q=[],slots=[];rows.forEach(function(r){var vm=prepTasks(r,ctx).find(function(t){return t.k==='vocab';});var quota=Math.max(0,Math.min(60,Math.round((vm?vm.m:0)*1.2)-ctx.stats[r.goal.id].done));if(quota>0){slots.push({q:prepCandidates(r.goal,ctx),quota:quota,pos:0,keys:new Set(ctx.stats[r.goal.id].pool.map(wordKey))});}});
  while(q.length<20){var changed=false;slots.forEach(function(slot){if(q.length>=20||slot.quota<=0)return;while(slot.pos<slot.q.length&&globalSeen.has(slot.q[slot.pos].k))slot.pos++;if(slot.pos>=slot.q.length)return;var item=slot.q[slot.pos++];globalSeen.add(item.k);q.push(item.w);slots.forEach(function(t){if(t.keys.has(item.k))t.quota=Math.max(0,t.quota-1);});changed=true;});if(!changed)break;}return q;}
-function prepStart(id){var ctx=prepContext(),q=prepQueue(ctx,id);if(S.session&&S.session.queue&&S.session.queue.length){if(S.session.prep){resumeQuiz();return;}if(!confirm('已有未完成测验。保留已作答记录并替换当前队列？'))return;}if(!q.length){toast('当前目标的今日词汇任务已达建议量，或暂无到期/未测词');return;}startQuiz('normal',{queue:q,prep:true});}
+function prepStart(id){var ctx=prepContext(),q=prepQueue(ctx,id);if(S.session&&S.session.queue&&S.session.queue.length){if(S.session.prep&&(!id||S.session.prepGoal===id)){resumeQuiz();return;}if(!confirm('已有未完成测验。保留已作答记录并替换当前队列？'))return;}if(!q.length){toast('当前目标的今日词汇任务已达建议量，或暂无到期/未测词');return;}startQuiz('normal',{queue:q,prep:true,prepGoal:id||''});}
 function prepKindChange(){var el=document.getElementById('prepKind');if(!el)return;var k=el.value;document.getElementById('prepBookArea').hidden=k!=='college';if(k==='college')prepUnits();}
 function prepUnits(){var book=document.getElementById('prepBook').value,el=document.getElementById('prepUnits');var chosen=prepDraft&&prepDraft.book===book?prepDraft.units:[];el.innerHTML=collegeUnits(book).map(function(u){return '<label style="display:flex;align-items:center;gap:8px;margin:8px 0"><input type="checkbox" name="prepUnit" value="'+u.u+'" '+(chosen.includes(u.u)?'checked':'')+'>Unit '+u.u+' · '+esc(u.title||'')+'（'+u.words.length+'词）</label>';}).join('')||'<p>教材单元未加载</p>';}
 function prepForm(id){var cfg=prepRead(),g=cfg.goals.find(function(x){return x.id===id;});prepEdit=g?g.id:'';prepDraft=g||null;var el=document.getElementById('prepForm');el.hidden=false;el.innerHTML='<h3>'+(g?'编辑目标':'添加备考目标')+'</h3><div class="filter-grid"><label>考试类型<select id="prepKind" onchange="App.prepKindChange()">'+[['cet4','英语四级'],['cet6','英语六级'],['college','大学英语期末'],['ielts','雅思'],['free','自由词汇']].map(function(x){return '<option value="'+x[0]+'" '+(g&&g.kind===x[0]?'selected':'')+'>'+x[1]+'</option>';}).join('')+'</select></label><label>考试日期（可选）<input id="prepDate" type="date" value="'+esc(g&&g.date||'')+'"></label><label>优先级<select id="prepPriority">'+[[1,'低'],[2,'中'],[3,'高']].map(function(x){return '<option value="'+x[0]+'" '+((g?g.priority:2)===x[0]?'selected':'')+'>'+x[1]+'</option>';}).join('')+'</select></label><label><input type="checkbox" id="prepLock" '+(g&&g.locked?'checked':'')+'> 锁定优先级权重（不自动按日期加权）</label></div><div id="prepBookArea"><label>教材<select id="prepBook" onchange="App.prepUnits()">'+Object.keys(BOOK_NAME).map(function(b){return '<option value="'+b+'" '+(g&&g.book===b?'selected':'')+'>'+BOOK_NAME[b]+'</option>';}).join('')+'</select></label><div id="prepUnits"></div></div><button class="btn btn-primary" onclick="App.prepSaveGoal()">保存目标</button> <button class="btn btn-ghost" onclick="App.prepCancel()">取消</button>';prepKindChange();el.scrollIntoView({block:'nearest'});}
