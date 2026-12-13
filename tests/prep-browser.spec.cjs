@@ -248,3 +248,59 @@ for(const mobile of [false,true]){
   });
  });
 }
+
+test.describe('Android touch swipe regression',()=>{
+ test.use({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2});
+ test('real Chromium touch input moves cards, retains answers, preserves taps and vertical scroll',async({page})=>{
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.addInitScript(()=>{if(!localStorage.getItem('cetcore_v1'))localStorage.setItem('cetcore_v1',JSON.stringify({placementDone:true,autoSpeak:false}));});
+  await page.goto('http://127.0.0.1:8123/index.html?test=1');
+  await expect(page.locator('#view-home')).toHaveClass(/active/,{timeout:20000});
+  await page.evaluate(()=>App.startQuiz('normal',{queue:window.VOCAB_DATA.words.filter(w=>w.m?.some(m=>m.t)).slice(100,104),prep:true}));
+  const state=()=>page.evaluate(()=>App._state());
+  const cdp=await page.context().newCDPSession(page);
+  const box=()=>page.locator('#quizWord').boundingBox();
+  async function swipe(dx,dy=0,from=null){
+   const b=from||await box(),x=Math.round(b.x+b.width/2),y=Math.round(b.y+b.height/2);
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});
+   for(let i=1;i<=8;i++){await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:Math.round(x+dx*i/8),y:Math.round(y+dy*i/8),id:1}]});await page.waitForTimeout(12);}
+   const moved=await page.locator('#quizTrack').evaluate(el=>new DOMMatrix(getComputedStyle(el).transform).m41);
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+   await page.waitForTimeout(350);
+   return moved;
+  }
+  await swipe(-105);expect((await state()).session.idx).toBe(0);
+  await page.locator('#quizActions').getByRole('button',{name:'认识',exact:true}).tap();
+  expect(await swipe(-110)).toBeLessThan(-30);
+  await expect(page.locator('#quizProgress')).toHaveText('2 / 4');
+  expect((await state()).session.idx).toBe(1);
+  expect(await swipe(110)).toBeGreaterThan(30);
+  await expect(page.locator('#quizProgress')).toHaveText('1 / 4');
+  await expect(page.locator('#revealActions')).toBeVisible();
+  expect((await state()).session.correct).toBe(1);
+  await swipe(0,-70);expect((await state()).session.idx).toBe(0);
+  await page.evaluate(()=>window.scrollTo(0,0));
+  await page.locator('#revealAlternateBtn').tap();
+  expect((await state()).session.correct).toBe(0);
+  await swipe(-110);expect((await state()).session.idx).toBe(1);
+  await page.locator('#quizActions').getByRole('button',{name:'认识',exact:true}).tap();
+  await swipe(-110);
+  await page.locator('#quizActions').getByRole('button',{name:'认识',exact:true}).tap();
+  await swipe(-110);
+  await page.locator('#quizActions').getByRole('button',{name:'认识',exact:true}).tap();
+  await swipe(-110);
+  expect((await state()).session.mode).toBe('retest');
+  await expect(page.locator('#quizProgress')).toHaveText('1 / 1');
+  expect(errors).toEqual([]);
+ });
+});
+test('desktop mouse drag still navigates after answering',async({page})=>{
+ await page.addInitScript(()=>{if(!localStorage.getItem('cetcore_v1'))localStorage.setItem('cetcore_v1',JSON.stringify({placementDone:true,autoSpeak:false}));});
+ await page.goto('http://127.0.0.1:8123/index.html?test=1');
+ await expect(page.locator('#view-home')).toHaveClass(/active/,{timeout:20000});
+ await page.evaluate(()=>App.startQuiz('normal',{queue:window.VOCAB_DATA.words.filter(w=>w.m?.some(m=>m.t)).slice(100,104)}));
+ await page.locator('#quizActions').getByRole('button',{name:'认识',exact:true}).click();
+ const b=await page.locator('#quizWord').boundingBox(),x=b.x+b.width/2,y=b.y+b.height/2;
+ await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x-130,y,{steps:10});await page.mouse.up();
+ await expect(page.locator('#quizProgress')).toHaveText('2 / 4');
+});
