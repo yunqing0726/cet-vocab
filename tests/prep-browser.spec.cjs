@@ -89,3 +89,67 @@ for(const mobile of [false,true]){
   });
  });
 }
+
+test('adaptive prep uses proportional remaining quotas and reserves reviews and exploration',()=>{
+ const context={};vm.createContext(context);vm.runInContext(fs.readFileSync('prep_core.js','utf8'),context);
+ const p=context.CET_PREP;
+ const row=(k,score=1,due=false,fresh=false)=>({k,w:{w:k},score,due,fresh});
+ const high=Array.from({length:60},(_,i)=>row('high'+i));
+ const low=Array.from({length:10},(_,i)=>row('low'+i));
+ let q=p.weightedMerge([{q:high,quota:60,keys:new Set(high.map(x=>x.k))},{q:low,quota:10,keys:new Set(low.map(x=>x.k))}],20);
+ expect(q.length).toBe(20);
+ expect(q.filter(w=>w.w.startsWith('high')).length).toBe(17);
+ expect(q.filter(w=>w.w.startsWith('low')).length).toBe(3);
+ const shared=row('shared',5,true),a=row('a'),b=row('b');
+ q=p.weightedMerge([{q:[shared,a],quota:2,keys:new Set(['shared','a'])},{q:[shared,b],quota:2,keys:new Set(['shared','b'])}],20);
+ expect(Array.from(q,w=>w.w)).toEqual(['shared','a','b']);
+ expect(p.remainingQuota(90,25)).toBe(35);
+ expect(p.remainingQuota(90,60)).toBe(0);
+ const ranked=p.adaptiveOrder([row('fresh',.01,false,true),row('review',.02,true),row('strong',10),row('middle',5)],3,1,1);
+ expect(Array.from(ranked.slice(0,3),x=>x.k)).toEqual(['review','strong','fresh']);
+});
+for(const mobile of [false,true]){
+ test.describe(mobile?'mobile adaptive prep':'desktop adaptive prep',()=>{
+  test.use({viewport:mobile?{width:390,height:844}:{width:1440,height:900},isMobile:mobile,hasTouch:mobile});
+  test('goal-specific native evidence, weighted queue and daily exclusions',async({page})=>{
+   const errors=[];page.on('pageerror',e=>errors.push(e.message));
+   await page.addInitScript(()=>{if(!localStorage.getItem('cetcore_v1'))localStorage.setItem('cetcore_v1',JSON.stringify({placementDone:true,autoSpeak:false,level:'6'}));});
+   await page.goto('http://127.0.0.1:8123/index.html?test=1');
+   await expect(page.locator('#view-home')).toHaveClass(/active/,{timeout:20000});
+   const sample=await page.evaluate(()=>{
+    const words=window.VOCAB_DATA.words.filter(w=>Number(w.l)===4&&w.m?.length&&w.f>100&&w.f<90000).slice(0,3);
+    const [due,today,easy]=words.map(w=>w.w);
+    const state=JSON.parse(localStorage.getItem('cetcore_v1')||'{}'),now=Date.now(),old=now-30*86400000;
+    state.level='6';state.placementDone=true;state.autoSpeak=false;
+    state.skillEvents={due:{word:due,mode:'read',ok:false,at:old,updated:old,deleted:false},today:{word:today,mode:'read',ok:true,at:now,updated:now,deleted:false}};
+    state.tooEasy={[easy]:now};
+    localStorage.setItem('cetcore_v1',JSON.stringify(state));
+    const date=new Date();date.setDate(date.getDate()+1);const day=date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0');
+    localStorage.setItem('cet-multi-prep-v1',JSON.stringify({minutes:180,goals:[
+     {id:'four',kind:'cet4',status:'active',priority:1,date:'',book:'',units:[],locked:false},
+     {id:'book',kind:'college',status:'active',priority:3,date:day,book:'comprehensive',units:[1,2],locked:false},
+     {id:'six',kind:'cet6',status:'paused',priority:3,date:'',book:'',units:[],locked:false}
+    ]}));
+    return {due,today,easy};
+   });
+   await page.reload();await expect(page.locator('#view-home')).toHaveClass(/active/,{timeout:20000});
+   const previews=await page.evaluate(()=>({combined:App._prepPreview(),four:App._prepPreview('four'),college:App._prepPreview('book'),state:App._state()}));
+   expect(previews.state.level).toBe('6');
+   expect(previews.combined.goals.map(g=>g.id)).toEqual(['four','book']);
+   expect(previews.four.queue.some(w=>(w.k||w.w)===sample.due)).toBe(true);
+   expect(previews.four.queue.some(w=>[sample.today,sample.easy].includes(w.k||w.w))).toBe(false);
+   expect(previews.four.queue.every(w=>Number(w.l)===4||w.exam?.levels?.includes(4))).toBe(true);
+   expect(previews.college.queue.every(w=>w.book==='comprehensive'&&[1,2].includes(w.unit))).toBe(true);
+   expect(previews.combined.queue.length).toBe(20);
+   expect(new Set(previews.combined.queue.map(w=>w.k||w.w)).size).toBe(20);
+   expect(previews.combined.queue.filter(w=>w.isCollege).length).toBeGreaterThan(10);
+   await page.getByRole('button',{name:/多目标备考中心/}).click();
+   await expect(page.locator('#prepBody')).toContainText('智能出词 V2');
+   await page.getByRole('button',{name:/合并词汇任务/}).click();
+   await expect(page.locator('#view-quiz')).toHaveClass(/active/);
+   const started=await page.evaluate(()=>App._state());
+   expect(started.session.queue.map(w=>w.k||w.w)).toEqual(previews.combined.queue.map(w=>w.k||w.w));
+   expect(errors).toEqual([]);
+  });
+ });
+}
