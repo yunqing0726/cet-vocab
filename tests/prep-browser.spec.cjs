@@ -53,3 +53,39 @@ for(const mobile of [false,true]){
  });
  });
 }
+
+for(const mobile of [false,true]){
+ test.describe(mobile?'mobile answer buttons':'desktop answer buttons',()=>{
+  test.use({viewport:mobile?{width:390,height:844}:{width:1440,height:900},isMobile:mobile,hasTouch:mobile});
+  test('opposite answer and too easy remain consistent on reveal, revisit and retest',async({page})=>{
+   const errors=[];page.on('pageerror',e=>errors.push(e.message));
+   await page.addInitScript(()=>{if(!localStorage.getItem('cetcore_v1'))localStorage.setItem('cetcore_v1',JSON.stringify({placementDone:true,autoSpeak:false}));});
+   await page.goto('http://127.0.0.1:8123/index.html?test=1');
+   await expect(page.locator('#view-home')).toHaveClass(/active/,{timeout:20000});
+   await page.evaluate(()=>App.startQuiz('normal',{queue:window.VOCAB_DATA.words.filter(w=>['characterize','substantial','evidence'].includes(w.w)).slice(0,3)}));
+   const state=()=>page.evaluate(()=>App._state());
+   const initial=await state();expect(initial.session.queue.length).toBe(3);
+   const k=initial.session.queue[0].k||initial.session.queue[0].w;
+   const left=page.locator('#undoBtn'),right=page.locator('#revealAlternateBtn');
+   await page.locator('#quizActions').getByRole('button',{name:'认识',exact:true}).click();
+   await expect(left).toHaveText('太简单');await expect(right).toHaveText('不认识');
+   await right.click();await expect(right).toHaveText('认识');
+   let st=await state();expect(st.wrong[k].n).toBe(1);expect(st.session.correct).toBe(0);expect(st.learned[k].n).toBe(1);
+   await right.click();await expect(right).toHaveText('不认识');
+   st=await state();expect(st.wrong[k]).toBeUndefined();expect(st.session.correct).toBe(1);expect(st.learned[k].n).toBe(1);
+   expect(Object.values(st.skillEvents).filter(e=>e.word===k&&!e.deleted).length).toBe(1);
+   await page.evaluate(()=>App.jumpTo(0));await expect(left).toHaveText('太简单');await expect(right).toHaveText('不认识');
+   await left.click();st=await state();expect(st.tooEasy[initial.session.queue[0].w]).toBeTruthy();expect(st.session.correct).toBe(0);expect(st.session.mainWords.length).toBe(2);
+   await page.locator('#quizActions').getByRole('button',{name:'不认识',exact:true}).click();
+   await expect(right).toHaveText('认识');await page.locator('#revealActions .quiz-next').click();
+   await page.locator('#quizActions').getByRole('button',{name:'认识',exact:true}).click();
+   await page.locator('#revealActions .quiz-next').click();
+   st=await state();expect(st.session.mode).toBe('retest');
+   await page.locator('#quizActions').getByRole('button',{name:'不认识',exact:true}).click();
+   await expect(left).toHaveText('太简单');await expect(right).toHaveText('认识');
+   await right.click();await expect(right).toHaveText('不认识');
+   st=await state();expect(st.session.unknown.length).toBe(0);expect(st.session.correct).toBe(1);
+   expect(errors).toEqual([]);
+  });
+ });
+}
