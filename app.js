@@ -1532,30 +1532,61 @@ function jumpTo(i){
 function bindQuizSwipe(){
  var stage=document.getElementById('quizCarousel'),track=document.getElementById('quizTrack'),card=document.getElementById('quizCard');
  if(!stage||!track||!card||stage.dataset.bound)return;stage.dataset.bound='1';
- var drag=null,busy=false,reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ var drag=null,busy=false,reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches,blockClickUntil=0;
+ var hasTouch='ontouchstart' in window||navigator.maxTouchPoints>0;
  function active(){var view=document.getElementById('view-quiz'),ss=S.session;return view&&view.classList.contains('active')&&ss&&ss.type!=='spell'&&ss.queue&&ss.queue[ss.idx]?ss:null;}
  function valid(p,ss){return p&&ss&&ss===p.ss&&ss.idx===p.idx&&ss.mode===p.mode&&ss.round===p.round;}
  function allowed(ss,dir){return dir<0?ss.idx>0:!!(ss.ans&&ss.ans[wAnsKey(ss.mode,ss.queue[ss.idx])]);}
  function offset(x,animate){track.style.transition=animate&&!reduced?'transform 210ms cubic-bezier(.22,.75,.25,1)':'none';track.style.transform='translate3d('+x+'px,0,0)';}
- function reset(){drag=null;offset(0,true);}
- stage.addEventListener('pointerdown',function(e){
-   var ss=active();if(busy||drag||!ss||!e.isPrimary||e.button!==0||!e.target.closest||e.target.closest('button,a,input,textarea,select,summary,[contenteditable],[role="button"]'))return;
-   drag={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,axis:'',ss:ss,idx:ss.idx,mode:ss.mode,round:ss.round};
- });
- stage.addEventListener('pointermove',function(e){
-   var p=drag,ss=active();if(!p||p.id!==e.pointerId)return;if(!valid(p,ss)){reset();return;}
-   var dx=e.clientX-p.x,dy=e.clientY-p.y;if(!p.axis&&Math.max(Math.abs(dx),Math.abs(dy))>9){p.axis=Math.abs(dx)>1.25*Math.abs(dy)?'x':'y';if(p.axis==='x'&&stage.setPointerCapture)try{stage.setPointerCapture(e.pointerId);}catch(ignore){}}
-   if(p.axis!=='x')return;p.dx=dx;var limit=card.offsetWidth+8;
-   offset(Math.sign(dx)*Math.min(Math.abs(dx)*(allowed(ss,dx<0?1:-1)?1:.22),limit),false);
- });
- stage.addEventListener('pointerup',function(e){
-   var p=drag,ss=active();if(!p||p.id!==e.pointerId)return;drag=null;
-   if(!valid(p,ss)||p.axis!=='x'||Math.abs(p.dx)<Math.max(48,Math.min(80,stage.clientWidth*.17))||(window.getSelection&&String(window.getSelection()))){offset(0,true);return;}
-   var dir=p.dx<0?1:-1;if(!allowed(ss,dir)){offset(0,true);return;}
-   busy=true;var distance=card.offsetWidth+8;offset(-dir*distance,true);
-   setTimeout(function(){try{if(valid(p,active())){if(dir<0)jumpTo(ss.idx-1);else nextWord();}}finally{offset(0,false);busy=false;}},reduced?0:210);
- });
- stage.addEventListener('pointercancel',reset);stage.addEventListener('lostpointercapture',function(){if(drag)reset();});
+ function reset(){drag=null;stage.classList.remove('quiz-dragging');offset(0,true);}
+ function begin(e,id,x,y,kind){
+  var ss=active(),target=e.target;
+  if(busy||drag||!ss||!target||!target.closest||target.closest('input,textarea,select,[contenteditable]'))return false;
+  // Keep mouse controls clickable; touch can start on a control but only a tap activates it.
+  if(kind==='pointer'&&target.closest('button,a,summary,[role="button"]'))return false;
+  drag={id:id,x:x,y:y,dx:0,axis:'',ss:ss,idx:ss.idx,mode:ss.mode,round:ss.round,kind:kind};
+  return true;
+ }
+ function move(e,id,x,y,kind){
+  var p=drag,ss=active();if(!p||p.id!==id||p.kind!==kind)return;
+  if(!valid(p,ss)){reset();return;}
+  var dx=x-p.x,dy=y-p.y;
+  if(!p.axis&&Math.max(Math.abs(dx),Math.abs(dy))>=8){
+   p.axis=Math.abs(dx)>1.15*Math.abs(dy)?'x':'y';
+   if(p.axis==='x'){
+    stage.classList.add('quiz-dragging');
+    if(kind==='pointer'&&stage.setPointerCapture)try{stage.setPointerCapture(id);}catch(ignore){}
+   }
+  }
+  if(p.axis!=='x')return;
+  if(e.cancelable)e.preventDefault();
+  p.dx=dx;var limit=card.offsetWidth+8;
+  offset(Math.sign(dx)*Math.min(Math.abs(dx)*(allowed(ss,dx<0?1:-1)?1:.24),limit),false);
+ }
+ function finish(e,id,x,y,kind){
+  var p=drag,ss=active();if(!p||p.id!==id||p.kind!==kind)return;
+  // Some Android browsers coalesce the final move into touchend.
+  move(e,id,x,y,kind);p=drag;if(!p)return;drag=null;stage.classList.remove('quiz-dragging');
+  if(p.axis==='x'){if(e.cancelable)e.preventDefault();blockClickUntil=Date.now()+350;}
+  if(!valid(p,ss)||p.axis!=='x'||Math.abs(p.dx)<Math.max(38,Math.min(64,stage.clientWidth*.15))){offset(0,true);return;}
+  var dir=p.dx<0?1:-1;
+  if(!allowed(ss,dir)){offset(0,true);if(dir>0)toast('请先作答，再左滑进入下一词');return;}
+  busy=true;offset(-dir*(card.offsetWidth+8),true);
+  setTimeout(function(){try{if(valid(p,active())){if(dir<0)jumpTo(ss.idx-1);else nextWord();}}finally{offset(0,false);busy=false;}},reduced?0:210);
+ }
+ function touch(list,id){for(var i=0;i<list.length;i++)if(list[i].identifier===id)return list[i];return null;}
+ // A non-passive touchmove fallback works even when mobile WebViews cancel pointer gestures.
+ // Vertical gestures and multi-touch pinch remain native; only horizontal drags are intercepted.
+ stage.addEventListener('touchstart',function(e){if(e.touches.length!==1){if(drag&&drag.kind==='touch')reset();return;}var t=e.changedTouches[0];if(t)begin(e,t.identifier,t.clientX,t.clientY,'touch');},{passive:true});
+ stage.addEventListener('touchmove',function(e){if(!drag||drag.kind!=='touch')return;if(e.touches.length!==1){reset();return;}var t=touch(e.touches,drag.id);if(t)move(e,t.identifier,t.clientX,t.clientY,'touch');},{passive:false});
+ stage.addEventListener('touchend',function(e){if(!drag||drag.kind!=='touch')return;var t=touch(e.changedTouches,drag.id);if(t)finish(e,t.identifier,t.clientX,t.clientY,'touch');},{passive:false});
+ stage.addEventListener('touchcancel',function(){if(drag&&drag.kind==='touch')reset();},{passive:true});
+ stage.addEventListener('pointerdown',function(e){if((hasTouch&&e.pointerType==='touch')||e.isPrimary===false||e.button!==0)return;begin(e,e.pointerId,e.clientX,e.clientY,'pointer');});
+ stage.addEventListener('pointermove',function(e){move(e,e.pointerId,e.clientX,e.clientY,'pointer');},{passive:false});
+ stage.addEventListener('pointerup',function(e){finish(e,e.pointerId,e.clientX,e.clientY,'pointer');},{passive:false});
+ stage.addEventListener('pointercancel',function(){if(drag&&drag.kind==='pointer')reset();});
+ stage.addEventListener('lostpointercapture',function(){if(drag&&drag.kind==='pointer')reset();});
+ stage.addEventListener('click',function(e){if(Date.now()<blockClickUntil){e.preventDefault();e.stopImmediatePropagation();}},true);
 }
 function nextWord(){
   var ss=S.session;if(!ss||!Array.isArray(ss.queue))return;
