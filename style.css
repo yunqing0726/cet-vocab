@@ -746,3 +746,10 @@ details>summary{cursor:pointer;min-height:42px;padding:8px 0;overflow-wrap:anywh
 .ov-read-frame.playing svg{display:block}
 #view-overview .ov-ipa{padding-right:18px}
 @media print{.ov-read-frame{display:none}}
+
+.ov-controls{display:flex;align-items:center;gap:9px;margin-bottom:6px;color:var(--ink);font-size:14px}
+#ovAuto{font:inherit;font-weight:600;color:var(--jade);border:1px solid currentColor;border-radius:9px;min-height:40px;padding:0 12px;white-space:nowrap}
+#ovAuto[aria-pressed=true]{background:var(--jade);border-color:var(--jade);color:var(--paper)}
+#ovSpeed{flex:1;min-width:0;width:0;accent-color:var(--jade);height:36px;padding:0;margin:0;touch-action:pan-y}
+#ovRate{min-width:3.3em;text-align:right;font-variant-numeric:tabular-nums}
+@media(max-height:480px){.ov-read-frame{top:21vh;height:54px}}

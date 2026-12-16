@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#f6f2e9">
 <title>词频通 · 四六级词汇手册</title>
-<link rel="stylesheet" href="style.css?v=20261216read1">
+<link rel="stylesheet" href="style.css?v=20261216scroll1">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 </head>
@@ -202,6 +202,12 @@
     </div>
     <div id="overviewList" class="ov-list"></div>
     <div class="fixed-bottom">
+      <div class="ov-controls">
+        <button type="button" id="ovAuto" aria-pressed="false">自动下滑</button>
+        <label for="ovSpeed">速度</label>
+        <input id="ovSpeed" type="range" min="0.5" max="2" step="0.25" value="1">
+        <output id="ovRate" for="ovSpeed">1×</output>
+      </div>
       <button class="btn btn-primary wide" onclick="App.finishOverview()">完成，去下一套</button>
     </div>
   </section>
@@ -464,7 +470,7 @@
 <script src="v75_core.js?v=20261212v75a"></script>
 <script src="prep_core.js?v=20261213prep31"></script>
 <script src="word_family.js?v=20261216a"></script>
-<script src="app.js?v=20261216read1"></script>
+<script src="app.js?v=20261216scroll1"></script>
 <script>
 (function(){
   "use strict";
