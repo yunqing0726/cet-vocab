@@ -1154,6 +1154,19 @@ function bookRows(w){return COLLEGE.filter(function(x){return x.w.toLowerCase()=
 function wordPosLabels(w){return Array.from(new Set(commonSenses(w).map(function(x){return x.p;}).concat(bookRows(w).map(function(x){return UPG.pos(x.m[0]&&x.m[0].p);})).join(' / ').split(' / ').filter(Boolean))).join('　');}
 function senseState(w,r){return (skillIndex().senseSelf||{})[UPG.key(w.w,r.p,r.t)];}
 function circleNo(i){return i<20?String.fromCharCode(0x2460+i):'('+String(i+1)+')';}
+function familyCard(word){
+ if(typeof window.CETWordFamily!=='function')return '';
+ var item=window.CETWordFamily(word);
+ if(!item)return '';
+ function section(title,body){
+   return '<div class="book-meaning"><div class="sense-heading">'+title+'</div>'+body+'</div>';
+ }
+ var forms=item.forms.map(function(f){
+   return '<div>'+esc(f[0])+' <span class="pos">'+esc(UPG.pos(f[1]))+'</span>'+esc(f[2])+'</div>';
+ }).join('');
+ return '<div class="book-meanings word-family" style="overflow-wrap:anywhere">'+
+   section('词形拓展',forms)+section('词根助记',esc(item.hint))+section('构词规律',esc(item.rule))+'</div>';
+}
 function renderNumberedMeanings(w){
  var el=document.getElementById('answerMean');if(!el)return;
  var rows=commonSenses(w),books=bookRows(w);
@@ -1161,6 +1174,7 @@ function renderNumberedMeanings(w){
  html+='<div class="sense-inline">'+rows.map(function(r,i){return '<span class="sense-item"><span class="sense-no">'+circleNo(i)+'</span> <span class="pos">'+esc(r.p)+'</span>'+esc(r.t)+(r.n?' <small class="sense-evidence">样本命中 '+r.n+'</small>':'')+(r.source==='supplement'?' <small class="sense-evidence">来源补充</small>':'')+'</span>';}).join('　')+'</div>';
  if(!rows.length)html+='<p>释义待补充</p>';
  if(books.length)html+='<div class="book-meanings"><div class="sense-heading">大学英语教材 <small>现有教材词库记录</small></div>'+books.map(function(b){var m=b.m[0]||{};return '<div class="book-meaning"><span class="pos">'+esc(UPG.pos(m.p))+'</span>'+esc(b.zb||m.t)+(b.zb&&b.zb!==m.t?'<div class="book-general">教材词库补充：'+esc(m.t)+'</div>':'')+'<small>'+esc((BOOK_NAME[b.book]||b.book||'')+' · Unit '+b.unit+(b.unitTitle?' · '+b.unitTitle:'')+(b.page?' · P'+b.page:''))+'</small></div>';}).join('')+'</div>';
+ html+=familyCard(w.w);
  if(contextBank.some(function(x){return x[0]===w.w.toLowerCase();}))html+='<button type="button" class="btn btn-ghost wide sense-context" onclick="App.practiceWordContext()">练习本词语境与搭配</button>';
  el.innerHTML=html;
 }
