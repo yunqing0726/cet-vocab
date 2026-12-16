@@ -93,7 +93,7 @@
   <section id="view-listen" class="view">
     <div class="step-head"><h2 class="sec-title">听力训练</h2><button class="link-btn" onclick="App.go('home')">返回首页</button></div>
     <div class="entry-grid"><a class="center-row" href="./listening.html"><b>四六级听力专项</b><span>真题来源 · 本地题包 · 限时练习 · 精听错题</span></a></div>
-    <details class="study-panel" id="manualListenPanel"><summary>个人听力错词 · 本机保存</summary><p class="daily-note">粘贴听力错词，自动去重。不计入实际作答成绩，不上传至公开词库。</p><label for="manualListenInput">添加单词</label><textarea id="manualListenInput" class="practice-inline" rows="3" placeholder="输入单词，以空格、逗号或换行分隔"></textarea><button type="button" class="btn btn-primary wide" id="manualListenAdd">保存听力错词</button><p id="manualListenStatus" role="status" class="daily-note"></p><p id="manualListenList"></p><button type="button" class="btn btn-ghost wide" id="manualListenReview">练习已录入词（词库内）</button><button type="button" class="link-btn" id="manualListenExport">导出私人错词</button></details>
+    <details class="study-panel" id="manualListenPanel"><summary>个人听力错词 · 自动同步</summary><p class="daily-note">自动下载已授权公开的听力词表，与本机错词合并去重，不计入实际作答成绩。手动录入仅本机保存。</p><button type="button" class="link-btn" id="manualListenSync">立即同步词表</button><p id="manualListenSyncStatus" class="daily-note" role="status"></p><label for="manualListenInput">添加单词</label><textarea id="manualListenInput" class="practice-inline" rows="3" placeholder="输入单词，以空格、逗号或换行分隔"></textarea><button type="button" class="btn btn-primary wide" id="manualListenAdd">保存听力错词</button><p id="manualListenStatus" role="status" class="daily-note"></p><p id="manualListenList"></p><button type="button" class="btn btn-ghost wide" id="manualListenReview">练习已录入词（词库内）</button><button type="button" class="link-btn" id="manualListenExport">导出私人错词</button></details>
     <div id="listenBody"></div>
   </section>
   <section id="view-privateimport" class="view">
@@ -475,7 +475,29 @@
   document.getElementById("manualListenAdd").addEventListener("click",function(){if(add(input.value))input.value="";});
   review.addEventListener("click",function(){var rows=render();if(rows&&rows.length){panel.open=false;App.startHearing("listen",false,new Set(rows));}});
   document.getElementById("manualListenExport").addEventListener("click",function(){var rows=render();if(!rows)return;var blob=new Blob([rows.join("\n")+"\n"],{type:"text/plain;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="private-listening-words.txt";a.click();setTimeout(function(){URL.revokeObjectURL(url);},1000);});
+  var syncStatus=document.getElementById("manualListenSyncStatus"), syncing=false;
+  async function syncWords(){
+    if(syncing)return;
+    syncing=true;
+    try{
+      var response=await fetch("./listening_wrong_words.json?v=1",{cache:"no-store"});
+      if(!response.ok)throw Error("HTTP "+response.status);
+      var payload=await response.json();
+      if(!payload||payload.schema!==1||!Array.isArray(payload.words)||payload.words.length>10000||payload.words.some(function(w){return typeof w!=="string"||!/^[a-z][a-z'-]{0,59}$/.test(w);}))throw Error("词表格式错误");
+      var old=read(), next=Array.from(new Set(old.concat(payload.words)));
+      if(next.length>10000)throw Error("词量超过上限");
+      if(next.length!==old.length){localStorage.setItem(key,JSON.stringify(next));if(JSON.stringify(read())!==JSON.stringify(next))throw Error("保存验证失败");}
+      render();
+      syncStatus.textContent="词表已合并 · 新增 "+(next.length-old.length)+" 个 · 累计 "+next.length+" 个";
+      if(next.length)panel.open=true;
+    }catch(e){syncStatus.textContent="暂未完成同步；保留本机已有错词，可稍后重试。";}
+    finally{syncing=false;}
+  }
+  document.getElementById("manualListenSync").addEventListener("click",syncWords);
+  window.addEventListener("online",syncWords);
+  document.addEventListener("visibilitychange",function(){if(!document.hidden)syncWords();});
   render();
+  syncWords();
   // Fragment-only handoff: personal words never enter an HTTP request or the public repository.
   if(location.hash.indexOf("#listen-import=")===0){
     var raw="";try{raw=decodeURIComponent(location.hash.slice(15));history.replaceState(history.state,"",location.pathname+location.search);}catch(e){status.textContent="导入链接无法读取。";return;}
