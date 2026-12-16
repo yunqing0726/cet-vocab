@@ -93,6 +93,7 @@
   <section id="view-listen" class="view">
     <div class="step-head"><h2 class="sec-title">听力训练</h2><button class="link-btn" onclick="App.go('home')">返回首页</button></div>
     <div class="entry-grid"><a class="center-row" href="./listening.html"><b>四六级听力专项</b><span>真题来源 · 本地题包 · 限时练习 · 精听错题</span></a></div>
+    <details class="study-panel" id="manualListenPanel"><summary>个人听力错词 · 本机保存</summary><p class="daily-note">粘贴听力错词，自动去重。不计入实际作答成绩，不上传至公开词库。</p><label for="manualListenInput">添加单词</label><textarea id="manualListenInput" class="practice-inline" rows="3" placeholder="输入单词，以空格、逗号或换行分隔"></textarea><button type="button" class="btn btn-primary wide" id="manualListenAdd">保存听力错词</button><p id="manualListenStatus" role="status" class="daily-note"></p><p id="manualListenList"></p><button type="button" class="btn btn-ghost wide" id="manualListenReview">练习已录入词（词库内）</button><button type="button" class="link-btn" id="manualListenExport">导出私人错词</button></details>
     <div id="listenBody"></div>
   </section>
   <section id="view-privateimport" class="view">
@@ -227,12 +228,12 @@
 
   <!-- 错题本 -->
   <section id="view-wrongbook" class="view">
-    <button class="btn btn-ghost wide" onclick="App.go('listen')">独立听力错题本</button>
     <div class="section-title">错题本</div>
     <p class="section-sub">每个词最多记一次错 · 先测全部，再对答错词打乱重测</p>
     <div class="study-panel wrong-filters"><div class="book-bar">
       <button class="range-chip on" data-wb="cet" onclick="App.setWrongBook('cet')">四六级</button>
       <button class="range-chip" data-wb="college" onclick="App.setWrongBook('college')">大学英语</button>
+      <button class="range-chip" onclick="App.go('listen')">独立听力错题本</button>
       <button class="range-chip" data-wb="all" onclick="App.setWrongBook('all')">混合</button>
     </div>
     <div class="range-bar">
@@ -463,5 +464,28 @@
 <script src="v75_core.js?v=20261212v75a"></script>
 <script src="prep_core.js?v=20261213prep31"></script>
 <script src="app.js?v=20261213swipe32"></script>
+<script>
+(function(){
+  "use strict";
+  var key="cet-private-listen-words-v1", panel=document.getElementById("manualListenPanel"), input=document.getElementById("manualListenInput"), status=document.getElementById("manualListenStatus"), list=document.getElementById("manualListenList"), review=document.getElementById("manualListenReview");
+  function parse(raw){return Array.from(new Set(String(raw).toLowerCase().split(/[\s,，;；、]+/).filter(function(w){return /^[a-z][a-z'-]{0,59}$/.test(w);}))); }
+  function read(){var raw=JSON.parse(localStorage.getItem(key)||"[]");if(!Array.isArray(raw)||raw.some(function(w){return typeof w!=="string"||!/^[a-z][a-z'-]{0,59}$/.test(w);}))throw Error("已有错词格式异常");return raw;}
+  function render(){try{var rows=read();list.textContent=rows.length?rows.join(" · "):"暂无手动录入词";review.disabled=!rows.length;return rows;}catch(e){status.textContent="无法读取本机错词，未覆盖原记录。";review.disabled=true;return null;}}
+  function add(raw){try{var old=read(), words=parse(raw);if(!words.length){status.textContent="请输入有效英文单词。";return false;}var next=Array.from(new Set(old.concat(words)));if(next.length>10000)throw Error("词量超过上限");localStorage.setItem(key,JSON.stringify(next));if(JSON.stringify(read())!==JSON.stringify(next))throw Error("保存验证失败");render();status.textContent="新增 "+(next.length-old.length)+" 个，累计 "+next.length+" 个（本机）。";return true;}catch(e){status.textContent="保存失败：原记录未确认更新，请勿清除站点数据。";return false;}}
+  document.getElementById("manualListenAdd").addEventListener("click",function(){if(add(input.value))input.value="";});
+  review.addEventListener("click",function(){var rows=render();if(rows&&rows.length){panel.open=false;App.startHearing("listen",false,new Set(rows));}});
+  document.getElementById("manualListenExport").addEventListener("click",function(){var rows=render();if(!rows)return;var blob=new Blob([rows.join("\n")+"\n"],{type:"text/plain;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="private-listening-words.txt";a.click();setTimeout(function(){URL.revokeObjectURL(url);},1000);});
+  render();
+  // Fragment-only handoff: personal words never enter an HTTP request or the public repository.
+  if(location.hash.indexOf("#listen-import=")===0){
+    var raw="";try{raw=decodeURIComponent(location.hash.slice(15));history.replaceState(history.state,"",location.pathname+location.search);}catch(e){status.textContent="导入链接无法读取。";return;}
+    if(raw.length<=20000&&add(raw)){panel.open=true;
+      var loading=document.getElementById("view-loading");
+      function openWhenReady(){if(!loading||!loading.classList.contains("on")){if(typeof App!=="undefined"&&App.go){App.go("listen");panel.open=true;}return true;}return false;}
+      if(!openWhenReady()){var obs=new MutationObserver(function(){if(openWhenReady())obs.disconnect();});obs.observe(loading,{attributes:true,attributeFilter:["class"]});}
+    }
+  }
+})();
+</script>
 </body>
 </html>
