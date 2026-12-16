@@ -317,6 +317,7 @@ function fsrsUpdate(x,known,days){
 
 /* ---------- 视图 ---------- */
 function go(v){
+  if(overviewReader)overviewReader.destroy();
   if(v!=='listen')stopHearing();
   if(v!=='ielts'){stopIELTSAudio();stopIELTSWork();}
   if(v!=='expansion')packStopSpeech();
@@ -398,7 +399,7 @@ function autoSpeak(w, force){
      用户主动点「切换英美音」时传 force=true，那是他自己要听，照读。 */
   if(!force && S.autoSpeak===false) return;
   setTimeout(function(){
-    if(S.current && S.current.w===w.w) speak(true);
+    if(S.current && S.current.w===w.w && !overviewReader) speak(true);
   }, 180);
 }
 /* 播放某个指定单词（首页预测卡片、总览页点词时用） */
@@ -1930,6 +1931,103 @@ function noteHTML(w){
   if(w.sen&&w.sen.length){ h+='<div class="ov-note-ex">'+esc(w.sen[0].e)+'<br>'+esc(w.sen[0].c)+'</div>'; }
   return h+examInfo(w);
 }
+/* One entry per word centre crossing the stationary overview frame. */
+var overviewReader=null;
+function startOverviewReader(box){
+  if(overviewReader)overviewReader.destroy();
+  if(S.autoSpeak===false || !box.children.length)return;
+  var frame=document.createElement('div');
+  frame.className='ov-read-frame';
+  frame.setAttribute('aria-hidden','true');
+  frame.innerHTML='<svg><use href="#i-sound"/></svg>';
+  document.body.appendChild(frame);
+  var words=Array.from(box.querySelectorAll('.ov-w')), inside=null, raf=0, token=0, audio=null, voice=null;
+  function stop(){
+    token++;
+    frame.classList.remove('playing');
+    if(audio){
+      audio.onplaying=audio.onended=audio.onerror=null;
+      audio.pause();
+      if(currentAudio===audio)currentAudio=null;
+      audio=null;
+    }
+    if(voice){voice=null;window.speechSynthesis.cancel();}
+  }
+  function read(node){
+    stop();
+    var id=token, word=node.textContent, tried=false;
+    function show(){if(id===token)frame.classList.add('playing');}
+    function done(){if(id===token)stop();}
+    function fallback(){
+      if(id!==token || tried)return;
+      tried=true;
+      if(audio){audio.onplaying=audio.onended=audio.onerror=null;audio.pause();}
+      try{
+        voice=new SpeechSynthesisUtterance(word);
+        voice.lang=S.accent==1?'en-GB':'en-US';
+        voice.onstart=show;voice.onend=done;
+        voice.onerror=function(){if(id===token){done();toast('请点单词试听');}};
+        window.speechSynthesis.speak(voice);
+      }catch(e){voice=null;done();toast('请点单词试听');}
+    }
+    try{
+      if(currentAudio)currentAudio.pause();
+      audio=getAudio(word);currentAudio=audio;
+      audio.currentTime=0;audio.onplaying=show;audio.onended=done;audio.onerror=fallback;
+      var promise=audio.play();
+      if(promise)promise.catch(fallback);
+    }catch(e){fallback();}
+  }
+  function scan(){
+    raf=0;
+    if(document.hidden)return;
+    var rect=frame.getBoundingClientRect(), hit=null;
+    for(var i=0;i<words.length;i++){
+      var r=words[i].getBoundingClientRect(), y=(r.top+r.bottom)/2;
+      if(y>rect.bottom)break;
+      if(r.height && y>=rect.top){hit=words[i];break;}
+    }
+    if(hit===inside)return;
+    inside=hit;
+    if(hit)read(hit);
+    else if(frame.classList.contains('playing'))frame.classList.remove('playing');
+    else stop();
+  }
+  function schedule(){if(!raf)raf=requestAnimationFrame(scan);}
+  function layout(){
+    var b=box.getBoundingClientRect();
+    frame.style.left=b.left+'px';frame.style.width=b.width+'px';
+    var f=frame.getBoundingClientRect();
+    box.style.marginTop=Math.max(0,f.top-b.top-window.scrollY+parseFloat(getComputedStyle(box).marginTop))+'px';
+    box.style.paddingBottom=Math.ceil(innerHeight-f.bottom)+'px';
+    schedule();
+  }
+  function visibility(){if(document.hidden)stop();else schedule();}
+  function manual(e){
+    var word=e.target.closest('.ov-w');
+    if(word){e.stopPropagation();read(word);}
+  }
+  box.addEventListener('click',manual,true);
+  window.addEventListener('scroll',schedule,{passive:true});
+  window.addEventListener('resize',layout);
+  document.addEventListener('visibilitychange',visibility);
+  window.addEventListener('pagehide',stop);
+  var settled=setTimeout(layout,350);
+  var observer=window.ResizeObserver && new ResizeObserver(schedule);
+  if(observer)observer.observe(box);
+  overviewReader={refresh:schedule,destroy:function(){
+    clearTimeout(settled);cancelAnimationFrame(raf);stop();
+    if(observer)observer.disconnect();
+    box.removeEventListener('click',manual,true);
+    window.removeEventListener('scroll',schedule);
+    window.removeEventListener('resize',layout);
+    document.removeEventListener('visibilitychange',visibility);
+    window.removeEventListener('pagehide',stop);
+    box.style.marginTop=box.style.paddingBottom='';
+    frame.remove();overviewReader=null;
+  }};
+  layout();
+}
 function renderOverview(){
   var ss=S.session; if(!ss) return;
   var list=ss.mainWords||ss.queue;
@@ -1945,7 +2043,8 @@ function renderOverview(){
       '<span class="ov-caret">▾</span></button>'+
       '<div class="ov-note" id="ovnote'+i+'">'+noteHTML(w)+'</div></div>';
   }).join('');
-  document.getElementById('overviewCount').textContent=list.length+' 个单词 · 点单词读音，点标题行收起注释';
+  document.getElementById('overviewCount').textContent=list.length+(S.autoSpeak===false?' 个单词 · 点单词读音，点标题行收起注释':' 个单词 · 入框朗读，点词重听，点标题收起注释');
+  startOverviewReader(box);
 }
 function toggleNote(i){
   var el=document.getElementById('ovnote'+i); if(!el) return;
@@ -1953,6 +2052,7 @@ function toggleNote(i){
   el.style.display=open?'none':'block';
   var btn=el.previousElementSibling;
   if(btn) btn.classList.toggle('open',!open);
+  if(overviewReader)overviewReader.refresh();
 }
 
 

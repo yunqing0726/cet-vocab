@@ -739,3 +739,10 @@ details>summary{cursor:pointer;min-height:42px;padding:8px 0;overflow-wrap:anywh
 /* Mobile card gesture: preserve vertical scroll and zoom, suppress selection only during a horizontal drag. */
 #view-quiz .quiz-carousel:not(.spell-mode) .quiz-track,#view-quiz .quiz-carousel:not(.spell-mode) #quizCard{touch-action:pan-y pinch-zoom}
 #view-quiz .quiz-carousel.quiz-dragging,#view-quiz .quiz-carousel.quiz-dragging *{-webkit-user-select:none;user-select:none}
+
+.ov-read-frame{position:fixed;top:37vh;top:37dvh;height:70px;box-sizing:border-box;
+  border:2px dashed var(--jade);border-radius:9px;pointer-events:none;z-index:20;color:var(--jade)}
+.ov-read-frame svg{display:none;position:absolute;right:27px;top:12px;width:21px;height:21px;background:var(--paper-2);border-radius:50%}
+.ov-read-frame.playing svg{display:block}
+#view-overview .ov-ipa{padding-right:18px}
+@media print{.ov-read-frame{display:none}}
